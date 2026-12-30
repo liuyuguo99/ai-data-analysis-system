@@ -477,7 +477,7 @@ async function main() {
       await callout.locator('.callout-close').click()
       await callout.waitFor({ state: 'hidden' })
       assert(
-        (await page.evaluate(() => localStorage.getItem('ai_b6_onboarding_callout_dismissed'))) === '1',
+        (await page.evaluate(() => localStorage.getItem('ai_onboarding_callout_dismissed'))) === '1',
         '关闭 callout 应写入 localStorage',
       )
 

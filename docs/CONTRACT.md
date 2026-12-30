@@ -1,7 +1,7 @@
 # AI 数据分析系统 · 前后端接口与数据契约（v1.1）
 
-- 版本：**v1.1（B5 集成收尾同步，2026-12-30）**；v1.0（B0 定稿，2026-12-30）
-- 状态：**唯一契约，后续批次必须遵守**。任何字段/接口变更都必须先改本文件并递增版本号、在 §12 记录变更。
+- 版本：**v1.1（2026-12-30）**
+- 状态：**唯一契约，后续开发必须遵守**。任何字段/接口变更都必须先改本文件并递增版本号、在 §12 记录变更。
 - 配套文件：
   - 演示库与数据字典：`data/demo.duckdb`（生成物）、`data/demo_dictionary.md`
   - 种子口径与术语表：`data/seed_metrics.json`
@@ -27,7 +27,7 @@
 9. [对拍引擎约定](#9-对拍引擎约定)
 10. [反馈与评测约定](#10-反馈与评测约定)
 11. [LLM Provider 接口契约](#11-llm-provider-接口契约)
-12. [批次边界、实现顺序与变更记录](#12-批次边界实现顺序与变更记录)
+12. [实现说明与变更记录](#12-实现说明与变更记录)
 
 ---
 
@@ -78,7 +78,7 @@
 | 413 | 上传文件过大（> 20MB） |
 | 422 | 请求体参数校验失败（`VALIDATION_ERROR`）或设置校验失败（`INVALID_SETTINGS`） |
 | 500 | `INTERNAL_ERROR`、`DEMO_DB_NOT_FOUND` |
-| 501 | `NOT_IMPLEMENTED`（B0 骨架占位接口） |
+| 501 | `NOT_IMPLEMENTED`（占位接口） |
 | 502 | `LLM_CALL_FAILED`（显式 `mode="llm"` 调用模型失败） |
 
 - 所有接口默认同步执行（演示库规模下体检 < 30s、规则模式评测 < 10s、对拍 < 5s）。
@@ -100,11 +100,11 @@
 | `data/csv/` | 生成物 | `gen_demo_data.py --csv` 导出的各表 CSV | 否 |
 | `data/eval_set.json` | 种子数据 | 评测集初稿（41 条） | **是** |
 | `data/seed_metrics.json` | 种子数据 | 13 条种子口径 + 12 条术语表（glossary 在本文件内，不另建 `glossary.json`） | **是** |
-| `data/seed_health_rules.json` | 种子数据 | 25 条默认体检规则模板（生成器产出，B1 用于种子化 `health_rules`） | **是** |
+| `data/seed_health_rules.json` | 种子数据 | 25 条默认体检规则模板（生成器产出，用于种子化 `health_rules`） | **是** |
 | `data/demo_faults.json` | 验收数据 | 18 个预埋数据质量问题清单（含实测证据，**不在演示界面展示**） | **是** |
 | `data/demo_dictionary.md` | 文档 | 数据字典与统计口径说明 | **是** |
 | `scripts/gen_demo_data.py` | 脚本 | 确定性演示库生成器 + 规则自检 | **是** |
-| `scripts/eval_nlq.py` | 脚本 | 评测脚本（B4 实现执行逻辑，B0 为占位） | **是** |
+| `scripts/eval_nlq.py` | 脚本 | 评测脚本 | **是** |
 
 ---
 
@@ -116,22 +116,22 @@
   ```
 - 前端开发：`cd frontend && npm run dev`（`http://127.0.0.1:5173`，`/api` 代理到 `http://127.0.0.1:8790`）。
 - 生产形态：`frontend/dist` 存在时，FastAPI 在 `/` 托管静态文件（hash 路由，无 SPA fallback 需求）。
-- `start.bat` / `stop.bat`：已实现一键启停（B5 完善：检测端口/已运行避免双开、检查 `.venv` 与演示库、前端 `dist` 缺失或源码更新时自动 `npm run build`、后台启动 uvicorn 并等待 `/api/healthz` 就绪、PID 文件 `data/app.pid`、自动打开浏览器；`stop.bat` 按 PID 文件 + 端口 8790 查找占用进程并仅结束命令行匹配 `uvicorn`/`app.main` 的进程；端口 8790 为硬约定）。
+- `start.bat` / `stop.bat`：已实现一键启停（检测端口/已运行避免双开、检查 `.venv` 与演示库、前端 `dist` 缺失或源码更新时自动 `npm run build`、后台启动 uvicorn 并等待 `/api/healthz` 就绪、PID 文件 `data/app.pid`、自动打开浏览器；`stop.bat` 按 PID 文件 + 端口 8790 查找占用进程并仅结束命令行匹配 `uvicorn`/`app.main` 的进程；端口 8790 为硬约定）。
 
 前端路由（hash 模式，8 个页面：概览 + 7 个业务页面）：
 
-| 路由 | 页面 | 主要接口 | 负责批次 |
-|---|---|---|---|
-| `#/home` | 概览（首页 / 开始体验引导） | `/api/tables`、`/api/health/runs`、`/api/metrics`、`/api/nlq/history`、`/api/diff`、`/api/eval/runs`（均只读既有接口，前端聚合） | B6 |
-| `#/datasources` | 数据源 | `/api/datasources*`、`/api/tables*` | B1 |
-| `#/health` | 数据体检 | `/api/health/*` | B1 |
-| `#/metrics` | 口径中心 | `/api/metrics*` | B2 |
-| `#/nlq` | AI 问数 | `/api/nlq*`、`/api/metrics/{id}`（卡片） | B3（B6 重构阅读流） |
-| `#/diff` | 对拍 | `/api/diff*` | B4 |
-| `#/feedback` | 反馈与评测 | `/api/feedback*`、`/api/eval*` | B4 |
-| `#/settings` | 设置 | `/api/settings` | B3 表单 / B5 完善 |
+| 路由 | 页面 | 主要接口 |
+|---|---|---|
+| `#/home` | 概览（首页 / 开始体验引导） | `/api/tables`、`/api/health/runs`、`/api/metrics`、`/api/nlq/history`、`/api/diff`、`/api/eval/runs`（均只读既有接口，前端聚合） |
+| `#/datasources` | 数据源 | `/api/datasources*`、`/api/tables*` |
+| `#/health` | 数据体检 | `/api/health/*` |
+| `#/metrics` | 口径中心 | `/api/metrics*` |
+| `#/nlq` | AI 问数 | `/api/nlq*`、`/api/metrics/{id}`（卡片） |
+| `#/diff` | 对拍 | `/api/diff*` |
+| `#/feedback` | 反馈与评测 | `/api/feedback*`、`/api/eval*` |
+| `#/settings` | 设置 | `/api/settings` |
 
-`/` 与未知路由重定向到 `#/home`（B6 起；此前为 `#/datasources`）。问数页 `#/nlq` 使用更窄的阅读列宽度（前端布局，不影响接口）。
+`/` 与未知路由重定向到 `#/home`（此前为 `#/datasources`）。问数页 `#/nlq` 使用更窄的阅读列宽度（前端布局，不影响接口）。
 
 ---
 
@@ -392,9 +392,9 @@ CREATE TABLE IF NOT EXISTS app_settings (
    - `POST /api/metrics/{id}/rollback`：不删除历史；读取目标版本快照，把其内容作为**新版本**（`current_version + 1`）写入 `metrics` 与 `metric_versions`，`change_note` 默认 `回滚至 v{version}`。
    - `enable` / `disable`：只改 `metrics.status`，**不递增版本、不写快照**。
    - `DELETE /api/metrics/{id}`：级联删除 `metric_versions`（不可恢复）。
-   - `snapshot_json` 存完整 Metric 对象（含 `version` 字段等于该版本号，驱动层内部字段不含 DB 时间戳可省略；B2 统一写入含 `id,name,aliases,definition,base_table,base_joins,dimensions,filters,time_field,formula,source_sql,source_tables,owner,status,unit,is_additive,precision,version,change_note`）。
-   - 种子口径：B2 首次启动（`metrics` 表为空）时读取 `data/seed_metrics.json` 的 `metrics` 导入为 `status="active"`、`version=1`，`created_by="seed"`、`change_note="种子口径"`；术语表 `glossary` 不落 SQLite，由概念解释模块直接读取该文件（如后续落库需更新本契约）。
-2. **体检规则**：B1 首次启动（`health_rules` 表为空）时读取 `data/seed_health_rules.json` 导入全部 25 条（保留 `id`，`is_default=1`）。默认规则可修改阈值/启停，也可删除；`POST /api/health/rules` 新建规则 `is_default=0`。
+   - `snapshot_json` 存完整 Metric 对象（含 `version` 字段等于该版本号，驱动层内部字段不含 DB 时间戳可省略；统一写入含 `id,name,aliases,definition,base_table,base_joins,dimensions,filters,time_field,formula,source_sql,source_tables,owner,status,unit,is_additive,precision,version,change_note`）。
+   - 种子口径：首次启动（`metrics` 表为空）时读取 `data/seed_metrics.json` 的 `metrics` 导入为 `status="active"`、`version=1`，`created_by="seed"`、`change_note="种子口径"`；术语表 `glossary` 不落 SQLite，由概念解释模块直接读取该文件（如后续落库需更新本契约）。
+2. **体检规则**：首次启动（`health_rules` 表为空）时读取 `data/seed_health_rules.json` 导入全部 25 条（保留 `id`，`is_default=1`）。默认规则可修改阈值/启停，也可删除；`POST /api/health/rules` 新建规则 `is_default=0`。
 3. **设置**：`app_settings` 存两行：`key="llm_config"`（value_json 含 `provider,base_url,api_key,model,timeout_s`，默认 `provider="none"`）与 `key="guardrails"`（`query_timeout_s=15,max_rows=1000`）。`init_meta_db()` 已种子化。
 4. **问答历史**：每次 `POST /api/nlq/ask` 无论返回 answer 还是 clarification 都写入 `qa_history`（`answer_json` 存完整 NLQAnswer；`metric_ids_json` 存引用口径 ID 数组；`plan_json` 存 QueryPlan；`sql` 存生成 SQL；`validation_json` 存 validation）。
 5. **反馈**：`POST /api/feedback` 每次创建新行并更新对应 `qa_history.feedback_status = rating`（以最新一条反馈为准）；`feedback.regression_case_id` 指向沉淀出的 `eval_cases.id`。
@@ -404,11 +404,11 @@ CREATE TABLE IF NOT EXISTS app_settings (
 
 ## 4. REST API 清单
 
-> 所有路径前缀 `/api`。下表「B0」表示 B0 已实现可用，其余为接口契约（B0 返回 501 `NOT_IMPLEMENTED`，由对应批次实现）。
+> 所有路径前缀 `/api`。下表为接口契约，全部接口均已实现。
 
-### 4.1 系统与数据源（B0 已实现 healthz / datasources / tables；B1 实现 upload / profile）
+### 4.1 系统与数据源
 
-#### GET `/api/healthz`（B0 已实现）
+#### GET `/api/healthz`
 
 健康检查，HTTP 恒为 200。
 
@@ -428,7 +428,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
 
 `status`: `ok`（两个库均正常）| `degraded`（任一异常，`checks.*.ok=false`）。
 
-#### GET `/api/datasources`（B0 已实现）
+#### GET `/api/datasources`
 
 ```json
 {
@@ -450,7 +450,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
 
 `type`：`duckdb_demo`（内置演示库，始终 1 条）| `csv_upload`（CSV 上传数据源，每个上传表 1 条）。
 
-#### POST `/api/datasources/upload`（B1）
+#### POST `/api/datasources/upload`
 
 `multipart/form-data`：
 
@@ -480,7 +480,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
 - 文件落盘 `data/uploads/`；在 DuckDB `main` 中创建真实表（DuckDB `read_csv_auto` 推断列类型，表名必须唯一）；同时写 `datasources`、`tables`、`columns` 元数据。
 - 错误：`400 EMPTY_FILE`、`400 INVALID_FILE`（非 CSV/无法解析/编码失败/表名非法）、`409 TABLE_EXISTS`、`413 FILE_TOO_LARGE`。
 
-#### GET `/api/tables`（B0 已实现）
+#### GET `/api/tables`
 
 列出演示库 6 张业务表 + 已上传表（排除 `demo_meta`）。
 
@@ -496,7 +496,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
 
 `source`: `demo` | `upload`。
 
-#### GET `/api/tables/{table}/profile`（B1）
+#### GET `/api/tables/{table}/profile`
 
 按表实时计算并缓存字段画像（写回 `tables`/`columns` 元数据；画像展示空值率、唯一性、枚举分布等，为体检做铺垫）。
 
@@ -531,7 +531,7 @@ CREATE TABLE IF NOT EXISTS app_settings (
 
 ---
 
-### 4.2 数据体检（B1 实现）
+### 4.2 数据体检
 
 #### GET `/api/health/rules`
 
@@ -639,7 +639,7 @@ Query：`limit`（默认 20，最大 100）、`offset`（默认 0）。按 `id` 
 
 ---
 
-### 4.3 口径中心（B2 实现）
+### 4.3 口径中心
 
 #### GET `/api/metrics`
 
@@ -813,7 +813,7 @@ Query：`status`（`draft|active|disabled`，可选）、`q`（按 name / aliase
 
 ---
 
-### 4.4 AI 问数（B3 实现）
+### 4.4 AI 问数
 
 #### POST `/api/nlq/ask`
 
@@ -861,7 +861,7 @@ Query：`limit`（默认 20，最大 100）、`offset`（默认 0）、`answer_t
 
 ---
 
-### 4.5 对拍（B4 实现）
+### 4.5 对拍
 
 #### POST `/api/diff/datasets`（扩展，文件上传数据集）→ `201`
 
@@ -908,7 +908,7 @@ Query `limit`（默认 20）、`offset`。按 `id` 降序返回对拍历史摘�
 
 ---
 
-### 4.6 反馈与评测（B4 实现）
+### 4.6 反馈与评测
 
 #### POST `/api/feedback` → `201`
 
@@ -950,7 +950,7 @@ Query：`rating`、`status`（`open|fixing|fixed|rejected`）、`qa_id`、`limit
 }
 ```
 
-- `status` 枚举 `open|fixing|fixed|rejected`（任意状态间允许流转，B4 至少支持 `open→fixing→fixed|rejected`）。
+- `status` 枚举 `open|fixing|fixed|rejected`（任意状态间允许流转，至少支持 `open→fixing→fixed|rejected`）。
 - 置为 `fixed` 或 `rejected` 时，`resolution_note`（新值或已有值）必须非空，否则 `400 RESOLUTION_NOTE_REQUIRED`。
 - `create_eval_case=true`：基于该反馈对应问答沉淀一条回归评测用例（`eval_cases.source="feedback"`）：
   - `id` 默认 `fb_{feedback_id}`（可用 `eval_case_id` 指定，冲突 `409 EVAL_CASE_EXISTS`）；
@@ -963,7 +963,7 @@ Query：`rating`、`status`（`open|fixing|fixed|rejected`）、`qa_id`、`limit
 
 #### GET `/api/eval/cases`
 
-Query：`active`（`true|false`）、`source`（`seed|feedback`）、`limit`（默认 **100**，最大 100）、`offset`（默认 0）。按 `id` 升序返回 `{"items":[EvalCase...], "total": n}`。包含 `data/eval_set.json` 中已入库的评测用例（B4 首次启动或调用时把 `eval_set.json` 同步入 `eval_cases`，`source="seed"`，保留 id）以及反馈沉淀用例（`source="feedback"`）。（v1.1 明确默认 `limit=100`，便于首次访问完整返回 41 条种子用例。）
+Query：`active`（`true|false`）、`source`（`seed|feedback`）、`limit`（默认 **100**，最大 100）、`offset`（默认 0）。按 `id` 升序返回 `{"items":[EvalCase...], "total": n}`。包含 `data/eval_set.json` 中已入库的评测用例（首次启动或调用时把 `eval_set.json` 同步入 `eval_cases`，`source="seed"`，保留 id）以及反馈沉淀用例（`source="feedback"`）。（v1.1 明确默认 `limit=100`，便于首次访问完整返回 41 条种子用例。）
 
 #### POST `/api/eval/cases` → `201`（可选辅助接口）
 
@@ -991,7 +991,7 @@ Query：`active`（`true|false`）、`source`（`seed|feedback`）、`limit`（�
 - **语义层评测**：对每条 `ask` 用例调用与 `/api/nlq/ask` 相同的问数管线（`mode` 传入，默认 `rule`，无模型可跑）；`clarify`/`explain` 用例检查 `answer_type`/`intent` 与候选/术语；判定规则见 §10.2。
 - **裸 LLM 基线**（`baseline=true` 时）：
   - 若当前 `llm.provider == "none"`（未配置模型）：**跳过**，`baseline_status="skipped"`，`baseline_total/passed/accuracy` 为 `null`，`baseline_note` 写明「未配置 LLM（provider=none），裸 LLM 基线跳过」；**不得编造基线数字**。
-  - 若已配置模型：B4 实现「让模型直接写 SQL 并执行」的对比基线（系统提示词只给库表结构摘要与问题，不给口径定义；模型输出 SQL 经只读护栏执行，结果与期望对比），`baseline_status="completed"`，记录 `baseline_total/baseline_passed/baseline_accuracy/baseline_results`；调用失败 `baseline_status="failed"` 并写 `baseline_note`。
+  - 若已配置模型：运行「让模型直接写 SQL 并执行」的对比基线（系统提示词只给库表结构摘要与问题，不给口径定义；模型输出 SQL 经只读护栏执行，结果与期望对比），`baseline_status="completed"`，记录 `baseline_total/baseline_passed/baseline_accuracy/baseline_results`；调用失败 `baseline_status="failed"` 并写 `baseline_note`。
   - `baseline=false`：同样 `skipped`，`baseline_note="本次未请求基线对比"`。
 - 同步执行并持久化 `eval_runs`，返回 `201` **EvalRun**（§5.7.3，完整 `case_results`）。
 - 错误：`400 INVALID_EVAL_MODE`（mode 非 rule/auto/llm 或 llm 未配置）。
@@ -1006,7 +1006,7 @@ Query `limit`（默认 20）、`offset`。按 `id` 降序返回摘要（不含 `
 
 ---
 
-### 4.7 设置（B0 已实现）
+### 4.7 设置
 
 #### GET `/api/settings`
 
@@ -1090,7 +1090,7 @@ Query `limit`（默认 20）、`offset`。按 `id` 降序返回摘要（不含 `
 
 - `status`: `draft`（草案，不可用于问数）| `active`（生效，问数只允许引用 active）| `disabled`（停用）。
 - `version` = 当前版本号（对应 DB `current_version`）；`change_note` = 当前版本说明。
-- `source_sql` 为参考/审计 SQL（DuckDB 方言），**问数执行以确定性编译器按 `base_table + base_joins + dimensions + filters + time_field + formula` 生成 SQL 为准**；B4 可用 `source_sql` 交叉核对口径语义。
+- `source_sql` 为参考/审计 SQL（DuckDB 方言），**问数执行以确定性编译器按 `base_table + base_joins + dimensions + filters + time_field + formula` 生成 SQL 为准**；可用 `source_sql` 交叉核对口径语义。
 
 #### 5.1.2 Dimension
 
@@ -1324,7 +1324,7 @@ Query `limit`（默认 20）、`offset`。按 `id` 降序返回摘要（不含 `
 ```
 
 - `status`: `open` | `ignored`（忽略）| `resolved`（已处理）；新建默认 `open`。
-- `evidence_json` 为 JSON **对象**（DB 内文本存储），结构随 `rule_type` 见 §6.2；`suggestion` 为中文修复建议（B1 可按规则类型模板生成）。
+- `evidence_json` 为 JSON **对象**（DB 内文本存储），结构随 `rule_type` 见 §6.2；`suggestion` 为中文修复建议（可按规则类型模板生成）。
 - API 中 `column` 可为 `null`（组合键/汇总类规则）。
 
 #### 5.5.3 HealthReport
@@ -1502,7 +1502,7 @@ Query `limit`（默认 20）、`offset`。按 `id` 降序返回摘要（不含 `
 - `expected_behavior`: `ask`（问数）| `explain`（概念解释）| `clarify`（歧义反问）。
 - 扩展字段（相对 MVP 原始列举，均为可选/判定辅助）：`expected_candidates[]`（clarify 期望候选口径 ID）、`expected_terms[]`（explain 期望命中的术语）、`expected_limit`、`expected_sort`（`value_desc|value_asc|null`）。
 - `expected_filters` 项为 `{field, op, value}`，其中 `field` 为维度编码（对应口径 `dimensions[].code`）。
-- `expected_answer`/`expected_sql`：评测集初稿为 `null`；B4 用确定性编译器与参考 SQL **实测回填**（不得编造数字）。
+- `expected_answer`/`expected_sql`：评测集初稿为 `null`；由确定性编译器与参考 SQL **实测回填**（不得编造数字）。
 - `source`: `seed`（评测集/手工维护）| `feedback`（反馈沉淀回归用例）。
 
 #### 5.7.3 EvalRun / EvaluationResult
@@ -1564,7 +1564,7 @@ Query `limit`（默认 20）、`offset`。按 `id` 降序返回摘要（不含 `
 
 | code | HTTP | 含义 |
 |---|---|---|
-| `NOT_IMPLEMENTED` | 501 | B0 骨架占位接口 |
+| `NOT_IMPLEMENTED` | 501 | 占位接口 |
 | `VALIDATION_ERROR` | 422 | 请求参数校验失败 |
 | `NOT_FOUND` | 404 | 接口/资源不存在（通用路由） |
 | `METHOD_NOT_ALLOWED` | 405 | 方法不允许 |
@@ -1624,12 +1624,12 @@ Query `limit`（默认 20）、`offset`。按 `id` 降序返回摘要（不含 `
   - `gte_column`：同表另一列名，违规 = `col < gte_column`（两列均非 NULL 时比较，时间/数值通用；例：`finish_time` 的 `gte_column="accept_time"` 捕获「办结早于受理」）；
   - `lte_column`：`col > lte_column`；
   - `max_ratio_column` + `max_ratio`（默认 1）：`col > max_ratio * max_ratio_column`（例：`actual_days` 的 `max_ratio_column="promise_days", max_ratio=3`）。
-- **freshness**：`max_time` 为列最大值（ISO 字符串）；`stale_days = (reference_date - date(max_time)).days`；B1 运行时 `reference_date` 取服务器本地当天（除非后续扩展 `params.reference_date`，默认不设）。
+- **freshness**：`max_time` 为列最大值（ISO 字符串）；`stale_days = (reference_date - date(max_time)).days`；运行时 `reference_date` 取服务器本地当天（除非后续扩展 `params.reference_date`，默认不设）。
 - **row_volume**：按时间列 `strftime(col, '%Y-%m')` 月聚合；**排除数据中最新月份**（`latest_month_excluded`，可能是未完整当月）；首月无基线跳过；其余月份 `baseline` = 前最多 `baseline_months` 个**已有月份**行数的均值；`deviation = (count - baseline) / baseline`；`|deviation| > threshold` 记 anomaly。
 - **cross_table_consistency**：
   - `orphan`：`params = {mode:"orphan", parent_table, parent_column}`；规则 `table` 为子表，`column` 为外键列；违规行 = 子表 `column` 非 NULL 且父表不存在匹配 `parent_table.parent_column` 的行。
   - `summary`：`params = {mode:"summary", child_table, parent_filter, child_filter, join_key, time_column, granularity:"month"}`；规则 `table` 为父表（如 `cases`）；`parent_filter`/`child_filter` 为 SQL 布尔表达式（作用于各自表，空则 TRUE）；`time_column` 为父表时间列；按月：`left = COUNT(DISTINCT parent.join_key)`（满足 parent_filter）、`right = COUNT(DISTINCT parent.join_key)`（父表 JOIN 子表 ON `child.join_key = parent.join_key` 且满足 child_filter）；`diff = left - right`；`|diff| > threshold` 记入 `mismatched_periods`；`total_abs_diff = Σ|diff|`。
-- **diff_consistency**：`params` 内含 `side_a/side_b/keys/compare_columns?/tolerance?/aggregations?`；调用对拍引擎（B4 提供），差异总量 = `only_in_a_count + only_in_b_count + field_diff.diff_rows + Σ(aggregation_diff[*].diff_count)`；`> threshold` 触发。演示库不预埋该类型故障，由 B4 用合成对拍用例验收；默认规则模板中不含此类型。（v1.1 明确：触发条件按字面为 `DiffResult.status == "FAIL"` 且差异总量 > threshold；**仅因重复键导致的 FAIL 按 §5.6.2 各差异计数清零、total_diff=0，不触发 diff_consistency issue**。）
+- **diff_consistency**：`params` 内含 `side_a/side_b/keys/compare_columns?/tolerance?/aggregations?`；调用对拍引擎，差异总量 = `only_in_a_count + only_in_b_count + field_diff.diff_rows + Σ(aggregation_diff[*].diff_count)`；`> threshold` 触发。演示库不预埋该类型故障，由合成对拍用例验收；默认规则模板中不含此类型。（v1.1 明确：触发条件按字面为 `DiffResult.status == "FAIL"` 且差异总量 > threshold；**仅因重复键导致的 FAIL 按 §5.6.2 各差异计数清零、total_diff=0，不触发 diff_consistency issue**。）
 
 ### 6.2 各规则类型 `evidence_json` 结构（字段名写死）
 
@@ -1649,7 +1649,7 @@ Query `limit`（默认 20）、`offset`。按 `id` 降序返回摘要（不含 `
 
 ### 6.3 默认 25 条规则（种子）一览
 
-机器可读版本在 `data/seed_health_rules.json`（含完整 `name`/`description`/`params`），B1 种子化时必须保留 ID。
+机器可读版本在 `data/seed_health_rules.json`（含完整 `name`/`description`/`params`），种子化时必须保留 ID。
 
 | # | 规则 ID | 表.列 | 类型 | 阈值 | 级别 | 演示库结果 |
 |---|---|---|---|---|---|---|
@@ -1689,7 +1689,7 @@ Query `limit`（默认 20）、`offset`。按 `id` 降序返回摘要（不含 `
 
 ### 7.1 QueryPlan 解析与校验
 
-1. **规则解析（B3，`parser="rule"`，无模型可用）**：
+1. **规则解析（`parser="rule"`，无模型可用）**：
    - 意图识别：命中术语/口径同义词（`seed_metrics.json` 的 glossary + metrics.aliases/name）→ `explain_concept`（含「区别/不同/是什么/什么是/算不算/包含哪些/怎么算/是不是/一回事/吗」等概念问法且未要求具体时间段取数）；命中指标关键词 → `ask_metric`；否则 `other`。
    - 口径匹配：对 active 口径按 `name`/`aliases` 最长关键词匹配计分；同义词优先级：完全命中别名 > 名称 > 定义关键词。**只允许匹配 `status="active"` 的口径**。
    - 维度识别：问句中出现维度别名/维表登记值（如「各区县/按区县/分区县」→ `region`；「各部门/按部门」→ `dept`；「各事项类型/按事项类型」→ `item_type`；「各事项/按事项」→ `item`；「各渠道/按渠道/按申请渠道」→ `channel`；「按申请人类型」→ `applicant_type`；「按评价渠道」→ `eval_channel`）；必须属于该口径 `dimensions[]`，否则该维度丢弃并 warning 或反问。
@@ -1697,7 +1697,7 @@ Query `limit`（默认 20）、`offset`。按 `id` 降序返回摘要（不含 `
    - 时间范围解析（中文）：`上个月` → `{"type":"last_month"}`；`本月/这个月/当月/本月至今` → `{"type":"this_month"}`；`今年/本年` → `{"type":"this_year"}`；`最近N个月/近N个月` → `{"type":"last_n_months","n":N}`（N=1~24）；`今年第X季度/YYYY年QN/YYYY年X月到Y月` → `{"type":"custom","start":...,"end":...}`；无时间词 → `null`（全量，不反问）。
    - 粒度：`按月/每个月/每月/每月趋势/趋势` → `granularity="month"`；`按天/每日` → `"day"`；`按季度` → `"quarter"`；`按年` → `"year"`。
    - 排序/limit：`最高的N个/前N名/TopN` → `sort={"field":"value","direction":"desc"}, limit=N`；`最低的N个/后N名` → `direction="asc", limit=N`；`排名` → `sort={"field":"value","direction":"desc"}`（无 limit）；未指定 limit 时 `null`。
-2. **LLM 解析（`parser="llm"`，B3 在配置 provider 后启用）**：输出严格 JSON（QueryPlan 语义字段），不得包含 SQL；后端仍执行同一套校验与歧义检测。LLM 只负责语义映射，不参与计算。
+2. **LLM 解析（`parser="llm"`，配置 provider 后启用）**：输出严格 JSON（QueryPlan 语义字段），不得包含 SQL；后端仍执行同一套校验与歧义检测。LLM 只负责语义映射，不参与计算。
 3. **计划校验**（规则与 LLM 共用，失败不执行 SQL）：
    - `metric_id` 必须存在且 `status="active"` → 否则 400 `METRIC_NOT_FOUND` / `METRIC_DISABLED`（clarify 计划除外，由 `ambiguity.detected=true` 标记）；
    - `dimensions` 每项必须在该口径 `dimensions[].code` 中；
@@ -1752,7 +1752,7 @@ LIMIT <min(plan.limit or guardrail.max_rows, guardrail.max_rows) + 1>   -- 执�
   - 维度无 `label_field` 时直接作用于 `field`；
   - `in/not_in` 用 `IN (...)`/`NOT IN (...)`；`between` 用 `BETWEEN a AND b`；`is_null` → `IS NULL`；`not_null` → `IS NOT NULL`；`ne` 注意 NULL 语义（`<>`）。
 - 分组输出：**维表/维度 `LEFT JOIN`**，未匹配/NULL 作为一组（值为 NULL）；`metric.base_joins` 为 `INNER JOIN`（评价口径因此只统计能关联办件的评价）。
-- 聚合无维度无粒度时：`SELECT <formula> AS value FROM ... WHERE ...` 返回 1 行（`COUNT` 为 0、`SUM/AVG` 为 NULL 时 validation.non_empty 仍为 true? 定义：无分组单行结果 `row_count=1`；`validation.non_empty = row_count > 0 && 结果至少一行有非 NULL 的 value`？为简单起见：`non_empty = row_count > 0`；单行全 NULL 值情况由 `ok` 另判？统一写死：`non_empty = row_count > 0`。空过滤单行 COUNT=0 仍 non_empty=true。B4 评测以结果值核对期望。）。
+- 聚合无维度无粒度时：`SELECT <formula> AS value FROM ... WHERE ...` 返回 1 行（`COUNT` 为 0、`SUM/AVG` 为 NULL 时 validation.non_empty 仍为 true? 定义：无分组单行结果 `row_count=1`；`validation.non_empty = row_count > 0 && 结果至少一行有非 NULL 的 value`？为简单起见：`non_empty = row_count > 0`；单行全 NULL 值情况由 `ok` 另判？统一写死：`non_empty = row_count > 0`。空过滤单行 COUNT=0 仍 non_empty=true。评测以结果值核对期望。）。
 
 #### 7.3.2 执行护栏（所有只读 SQL 共用：NLQ 编译 SQL、对拍 SQL、体检下推）
 
@@ -1912,12 +1912,12 @@ demo_meta(key VARCHAR PK, value VARCHAR)   -- as_of_date, seed, generated_at, da
   "anchoring_note": "…",
   "total": 41,
   "distribution": { "ask": 27, "clarify": 4, "explain": 10 },
-  "cases": [ /* EvalCase（§5.7.2）；expected_answer/expected_sql 初稿为 null，由 B4 实测回填 */ ]
+  "cases": [ /* EvalCase（§5.7.2）；expected_answer/expected_sql 初稿为 null，由实测回填 */ ]
 }
 ```
 
 - 每条用例字段：`id, question, expected_behavior, expected_intent, expected_metric_id, expected_candidates[], expected_terms[], expected_dimensions[], expected_filters[], expected_time_range, expected_granularity, expected_limit, expected_sort, expected_note, expected_answer, expected_sql`。
-- 分布：ask 27 / clarify 4 / explain 10；只写问句与期望结构，不写死数字；B4 同步入库 `eval_cases`（`source="seed"`）并回填 `expected_answer` / `expected_sql`（基于确定性编译器与参考 SQL 实测）。
+- 分布：ask 27 / clarify 4 / explain 10；只写问句与期望结构，不写死数字；同步入库 `eval_cases`（`source="seed"`）并回填 `expected_answer` / `expected_sql`（基于确定性编译器与参考 SQL 实测）。
 
 #### `data/demo_faults.json`
 
@@ -1957,7 +1957,7 @@ demo_meta(key VARCHAR PK, value VARCHAR)   -- as_of_date, seed, generated_at, da
 }
 ```
 
-- 18 个故障：F01~F18，覆盖规则类型 1~7（不包含 `diff_consistency`；由 B4 合成对拍用例验收）；`expected_evidence` 由生成器对 DuckDB 实测执行规则后写入。
+- 18 个故障：F01~F18，覆盖规则类型 1~7（不包含 `diff_consistency`；由合成对拍用例验收）；`expected_evidence` 由生成器对 DuckDB 实测执行规则后写入。
 - `data/demo_faults.json` 仅用于验收核对，**不在演示界面展示**。
 
 #### `data/seed_health_rules.json`
@@ -1990,7 +1990,7 @@ demo_meta(key VARCHAR PK, value VARCHAR)   -- as_of_date, seed, generated_at, da
 - 与体检的复用：`diff_consistency` 规则调用同一对拍引擎（`side_a`/`side_b`/`keys` 来自规则 `params`），返回 `DiffResult` 后按 §6 生成 issue。
 - 与问数答案的「基线对拍」：`side_a` 可为 `{"type":"qa","qa_id":<id>}`，`side_b` 可为 `{"type":"dataset","dataset_id":"ds_..."}`（上传基线 CSV）或另一 `qa`/`sql`；无额外专用接口。
 - 只读护栏：SQL 类来源必须通过 §7.3.2 护栏；单次对拍两侧各最多 200,000 行（超限 `400 SQL_NOT_ALLOWED`）；执行超时按 `guardrails.query_timeout_s`。
-- 合成验收用例（B4 自备，需 100% 符合预期，写入 `backend/tests/`）：至少覆盖 ① 两侧一致 → PASS；② 行数差；③ 键差集 A 有 B 无 / B 有 A 无；④ 同键字段差异（含数值容差、NULL 相等）；⑤ 按维度聚合差；⑥ 重复键 → FAIL 且 `key_check.ok=false`；⑦ 导出 HTML/JSON。
+- 合成验收用例（需 100% 符合预期，写入 `backend/tests/`）：至少覆盖 ① 两侧一致 → PASS；② 行数差；③ 键差集 A 有 B 无 / B 有 A 无；④ 同键字段差异（含数值容差、NULL 相等）；⑤ 按维度聚合差；⑥ 重复键 → FAIL 且 `key_check.ok=false`；⑦ 导出 HTML/JSON。
 - 导出 HTML 需包含：结论 PASS/FAIL、两侧来源与行数、键唯一性检查、键差集计数与样本、字段差异按列汇总与样本、聚合对拍表。
 
 ---
@@ -2024,11 +2024,11 @@ demo_meta(key VARCHAR PK, value VARCHAR)   -- as_of_date, seed, generated_at, da
 - **基线对比**：见 §4.6 `POST /api/eval/run`；未配置模型必须 `baseline_status="skipped"` 且数字为 `null`；配置模型后基线为「裸 LLM 直接写 SQL 执行」模式（不给口径语义层），与语义层在同一用例集上对比；报告中必须同时给出 `semantic` 与 `baseline` 两项实测数字及模型名，**不得编造、不得用不同用例集对比**。（v1.1 明确：`baseline=false` 时 `skipped` 且 note 为 `本次未请求基线对比`；`baseline=true` 且 `provider=none` 时 note 为 `未配置 LLM（provider=none），裸 LLM 基线跳过`；基线用例集与语义层完全相同，clarify/explain 用例在裸 LLM 基线中计失败，ask 用例取模型 SQL 结果最后一列与 `expected_answer.value` 多重集按容差比对。）
 - （v1.1 明确）`explain` 的「关键定义要点」判定采用确定性启发式：`summary` 包含术语名，且该术语定义原文整体出现，或至少 30% 的定义子句（按标点切分、长度 ≥4 的子句）出现；实现位于 `backend/app/feedback/evaluator.py:_definition_key_points_ok`。
 - （v1.1 明确）`expected_answer` 统一格式 `{"columns":[names], "rows":[{col:val}], "row_count":n}`（`value` 为指标列）；引擎兼容数组 rows / 对象 columns，数值容差 `abs<=0.01 || rel<=1e-4`；`expected_sql` 作为回填参考 SQL 留存，评测时不重复执行（回填即用同一编译器实测生成）。反馈沉淀用例默认 `expected_answer=null`（判定校验问数凭据齐备），可通过 `expected_override` 指定期望。
-- **脚本**：`scripts/eval_nlq.py`（B4 实现）支持 `--mode rule|auto|llm`、`--baseline`、`--out <json>`，输出与 `EvalRun` 同构的结果文件（默认 `data/reports/eval_result.json`，生成物不入库）。无模型环境下运行 `python scripts/eval_nlq.py --mode rule` 必须能完成并输出语义层分数；`--baseline` 在无模型时应明确输出 skipped 说明。
+- **脚本**：`scripts/eval_nlq.py`支持 `--mode rule|auto|llm`、`--baseline`、`--out <json>`，输出与 `EvalRun` 同构的结果文件（默认 `data/reports/eval_result.json`，生成物不入库）。无模型环境下运行 `python scripts/eval_nlq.py --mode rule` 必须能完成并输出语义层分数；`--baseline` 在无模型时应明确输出 skipped 说明。
 
 ### 10.3 评测集验收目标（来自 MVP §8）
 
-- 评测集 41 条（30~50 范围），语义层规则模式准确率目标 **≥ 85%**（实测数字记录在 B4 报告/README，不预填）。
+- 评测集 41 条（30~50 范围），语义层规则模式准确率目标 **≥ 85%**（实测数字记录在 README，不预填）。
 - 概念解释 10 条答对 ≥ 8 且引用口径定义；每条问数答案 100% 带口径卡片 + 生成 SQL + 校验结果。
 
 ---
@@ -2069,42 +2069,39 @@ class LLMProvider(Protocol):
 
 ---
 
-## 12. 批次边界、实现顺序与变更记录
+## 12. 实现说明与变更记录
 
-### 12.1 批次边界
+### 12.1 模块与文件
 
-| 批次 | 范围 | 主要文件 |
+| 模块 | 内容 | 主要文件 |
 |---|---|---|
-| **B0（本批）** | 骨架 + 契约 + 演示库生成器/故障清单 + 种子口径 + 评测集 + SQLite DDL + settings 读写 + healthz/datasources/tables 可用 | `docs/CONTRACT.md`、`data/*`、`scripts/*`、`backend/`、`frontend/` |
-| B1 | CSV 导入/画像；体检 8 类规则引擎（含 `diff_consistency` 对接接口预留）、规则 CRUD、运行报告与导出、默认规则种子化 | `backend/app/datasource/`、`backend/app/health/`、`backend/app/api/datasource.py`、`health.py`、`frontend/src/views/DatasourceView.vue`、`HealthView.vue` |
-| B2 | 口径 CRUD/版本/回滚/启停、SQL 导入解析与 LLM 润色草案、确认入库、种子口径导入 | `backend/app/metrics/`、`backend/app/api/metrics.py`、`MetricsView.vue` |
-| B3 | LLM Provider、NLQ 规则/LLM 解析、计划校验、歧义反问、确定性编译器、只读护栏执行、答案组装、概念解释、历史 | `backend/app/nlq/`、`backend/app/llm/`、`backend/app/api/nlq.py`、`NlqView.vue`、`SettingsView.vue` 表单 |
-| B4 | 对拍引擎/页、反馈与待修复、回归评测集、评测跑分脚本、`diff_consistency` 规则执行 | `backend/app/diff/`、`backend/app/feedback/`、`scripts/eval_nlq.py`、`DiffView.vue`、`FeedbackView.vue` |
-| B5 | 问数自动出图完善、体检概览图、E2E（Playwright + Edge headless）、`start.bat`/`stop.bat`、README、GIF 脚本、演示脚本 | `frontend/`、`start.bat`、`stop.bat`、`docs/DEMO.md`、README |
+| 基础工程 | 骨架 + 契约 + 演示库生成器/故障清单 + 种子口径 + 评测集 + SQLite DDL + settings 读写 + healthz/datasources/tables | `docs/CONTRACT.md`、`data/*`、`scripts/*`、`backend/`、`frontend/` |
+| 数据源与体检 | CSV 导入/画像；体检 8 类规则引擎（含 `diff_consistency` 对接接口）、规则 CRUD、运行报告与导出、默认规则种子化 | `backend/app/datasource/`、`backend/app/health/`、`backend/app/api/datasource.py`、`health.py`、`frontend/src/views/DatasourceView.vue`、`HealthView.vue` |
+| 口径中心 | 口径 CRUD/版本/回滚/启停、SQL 导入解析与 LLM 润色草案、确认入库、种子口径导入 | `backend/app/metrics/`、`backend/app/api/metrics.py`、`MetricsView.vue` |
+| AI 问数 | LLM Provider、NLQ 规则/LLM 解析、计划校验、歧义反问、确定性编译器、只读护栏执行、答案组装、概念解释、历史 | `backend/app/nlq/`、`backend/app/llm/`、`backend/app/api/nlq.py`、`NlqView.vue`、`SettingsView.vue` |
+| 对拍与反馈评测 | 对拍引擎/页、反馈与待修复、回归评测集、评测跑分脚本、`diff_consistency` 规则执行 | `backend/app/diff/`、`backend/app/feedback/`、`scripts/eval_nlq.py`、`DiffView.vue`、`FeedbackView.vue` |
+| 集成与文档 | 问数自动出图完善、体检概览图、E2E（Playwright + Edge headless）、`start.bat`/`stop.bat`、README、GIF 脚本、演示脚本 | `frontend/`、`start.bat`、`stop.bat`、`docs/DEMO.md`、README |
 
-实现顺序依赖：B1/B2 可并行（均只依赖 B0 契约）；B3 依赖 B2（口径读取）与 B0 种子口径；B4 依赖 B3（评测调用 NLQ）与 B1 体检引擎（`diff_consistency` 复用对拍引擎，反向由 B1 预留调用或 B4 追加规则执行器）；B5 最后集成。
-
-### 12.2 后续开发注意事项（契约级）
+### 12.2 开发注意事项（契约级）
 
 1. 不得修改 `data/demo_faults.json`、`data/demo_dictionary.md` 的口径含义；如需调整演示库须先改契约并同步重生成、重跑自检。
 2. 新增 SQLite 字段/表必须先更新本文件 §3 并同步 `storage.py:META_SCHEMA_SQL`（幂等迁移）。
-3. 所有错误响应保持 `{"code","message"}` 两字段；成功列表保持 `{"items","total"}`。
+3. 所有错误响应保持 `{"code","message"}` 字段；成功列表保持 `{"items","total"}`。
 4. 默认体检规则的触发语义必须与 `scripts/gen_demo_data.py:eval_rule` 一致，验收可直接拿 `data/demo_faults.json` 对拍。
-5. NLQ 编译 SQL 的维度关联用 `LEFT JOIN`、`base_joins` 用 `INNER JOIN`，结果列命名与排序遵循 §7.3，保证 B4 评测可自动核对。
+5. NLQ 编译 SQL 的维度关联用 `LEFT JOIN`、`base_joins` 用 `INNER JOIN`，结果列命名与排序遵循 §7.3，保证评测可自动核对。
 6. 问数答案（`answer_type="answer"` 且 `intent="ask_metric"`）必须齐备凭据 `metric_cards + generated_sql + validation + table + summary`；概念解释不执行 SQL。
 7. 未配置模型时任何功能不得因缺少 LLM 报错；评测基线必须 `skipped`。
-8. git 仅本地 commit，不 push、不建远端、不访问 GitHub。
-9. 测试/临时文件自行清理，不提交 `data/demo.duckdb`、`data/app.db`、`.venv`、`node_modules`、`frontend/dist`。
+8. 测试/临时文件自行清理，不提交 `data/demo.duckdb`、`data/app.db`、`.venv`、`node_modules`、`frontend/dist`。
 
 ### 12.3 变更记录
 
-- 2026-12-30 v1.1（前端体验改版同步，**不改变任何 API、数据结构或后端语义**）：前端新增 `#/home` 概览页（只读聚合既有接口，不新增后端接口）并作为 `/` 与未知路由的默认落点；7 个业务路由不变；问数页为更窄阅读列（前端布局）。设计规范见 `docs/DESIGN.md`。
-- 2026-12-30 v1.1（B5 集成收尾同步）：根据 B1~B4 交付报告与 B5 联调结果补齐契约文字并同步 DDL（**不改变既有接口语义**）：
-  1. **DDL 同步**（`storage.py:META_SCHEMA_SQL` 与 §3.1 完全一致）：`metrics` 增补 `base_table`、`base_joins_json`；`eval_cases` 增补 `expected_candidates_json`、`expected_terms_json`、`expected_limit`、`expected_sort`；`eval_runs` 增补 `baseline_note`、`baseline_results_json`；`diff_datasets` 增补 `name`（`POST /api/diff/datasets` 的 `name` 落库并在响应中返回）。保留 B2 `ensure_metric_schema` 与 B4 `ensure_schema` 的幂等 `ALTER TABLE` 迁移以兼容旧库；B5 新增 `_ensure_meta_tables` 为旧库补 `diff_datasets.name`。
-  2. **体检**（B1/B5）：`HealthReport` 可选字段 `rule_errors`（单条规则失败不中断整次体检，`rules_passed = rules_total - len(issues) - len(rule_errors)`）；`issues_by_severity` / `issues_by_rule_type` 仅输出非零键；`freshness` 支持可选 `params.reference_date`；`value_range` 的 `min/max` 额外接受 ISO 日期时间字符串；上传显式 `table_name` 按正则原样校验（`upload_` 前缀仅用于缺省文件名清洗）；GBK 上传统一转 UTF-8 落盘；`format` 大小写不敏感。
-  3. **口径中心**（B2）：`parse_status` 以规则文字为准（有 warning 即 `partial`），示例已同步为 `ok/[]`；`rollback` 按快照恢复 `status`；`source_sql` 非只读/多语句返回 `400 INVALID_METRIC`；重复 `confirm` 同一 `import_id` 允许追加；SQL 导入多语句重名自动加 `_2/_3` 后缀；`/api/metrics` 缺必填字段由 Pydantic 返回 `422 VALIDATION_ERROR`。B2 SQL 润色 prompt 保留在 `backend/app/metrics/prompts/`（未迁移）。
-  4. **问数/LLM**（B3）：`NLQAnswer` / `plan_used` 附加 `as_of_date`；只读 SQL 超时统一 `400 SQL_TIMEOUT`，问数路径记录 `validation.ok=false` 并保留凭据、HTTP 200；`max_rows_applied` 仅标识 `max_rows` 截断（`plan.limit` 截断只置 `truncated=true`）；`mode="llm"` 非法输出统一 `502 LLM_CALL_FAILED`，`auto` 回退规则并写入 warning；规则解析默认不启用 `time_field_ambiguous` 单独原因码（泛化量词归 `multiple_metrics`）。
-  5. **对拍**（B4/B5）：`table` 来源表不存在返回 `400 TABLE_NOT_FOUND`，SQL 语法/列错误 `400 SQL_EXECUTION_ERROR`；聚合 `count` 语义：`measure="*"` 计行数、`measure=列名` 计该列非 NULL 数，`measure="*"` 配非 count → `400 INVALID_DIFF_REQUEST`；`sum/avg/min/max` 忽略 NULL/非数值，两侧均 null 视为相等；`diff_tasks.compare_columns_json` 存请求原文（`DiffResult.compare_columns` 为解析后的共有列交集）；仅重复键导致的 FAIL 不触发 `diff_consistency` issue（按其差异总量公式为 0）。
-  6. **反馈与评测**（B4/B5）：`GET /api/eval/cases` 默认 `limit=100`（最大 100）；`expected_answer` 统一格式与容差写明；`explain` 定义要点采用确定性启发式；`eval_set.json` 同步策略（幂等、不覆盖用户修改、仅补齐空 expected_answer/expected_sql）与裸 LLM 基线判定细节写明；反馈沉淀用例可带 `expected_override`，B5 前端新增「沉淀为回归用例（可修正期望口径）」弹窗与反馈行「重跑回归」（`POST /api/eval/run` 传 `case_ids`）按钮。
-  7. **前端/启停**（B5）：`start.bat` / `stop.bat` 完成一键启停；`NlqView` 按 §7.5 实现自动选图、表格常显与 ECharts 实例复用平滑刷新；`data/app.pid` 为运行时文件（不入库）。
-- 2026-12-30 v1.0（B0）：初稿并定稿。确定统一错误格式 `{code,message}`、SQLite 元数据表结构与 DDL、全部 REST API、共享结构（Metric/QueryPlan/NLQAnswer/HealthRule/HealthIssue/HealthReport/DiffRequest/DiffResult/Feedback/EvalCase/EvalRun/EvaluationResult）、8 类体检规则阈值语义与证据结构（25 条默认规则）、NLQ 确定性编译/时间范围/歧义反问/概念解释/只读护栏、演示库 Schema、数据文件格式、LLM Provider 接口与 B1~B5 边界。
+- 2026-12-30 v1.1：前端体验改版（**不改变任何 API、数据结构或后端语义**）：前端新增 `#/home` 概览页（只读聚合既有接口，不新增后端接口）并作为 `/` 与未知路由的默认落点；7 个业务路由不变；问数页为更窄阅读列（前端布局）。设计规范见 `docs/DESIGN.md`。
+- 2026-12-30 v1.1（契约文字与 DDL 同步，**不改变既有接口语义**）：
+  1. **DDL 同步**（`storage.py:META_SCHEMA_SQL` 与 §3.1 完全一致）：`metrics` 含 `base_table`、`base_joins_json`；`eval_cases` 含 `expected_candidates_json`、`expected_terms_json`、`expected_limit`、`expected_sort`；`eval_runs` 含 `baseline_note`、`baseline_results_json`；`diff_datasets` 含 `name`（`POST /api/diff/datasets` 的 `name` 落库并在响应中返回）。保留幂等 `ALTER TABLE` 迁移以兼容旧库。
+  2. **体检**：`HealthReport` 可选字段 `rule_errors`（单条规则失败不中断整次体检，`rules_passed = rules_total - len(issues) - len(rule_errors)`）；`issues_by_severity` / `issues_by_rule_type` 仅输出非零键；`freshness` 支持可选 `params.reference_date`；`value_range` 的 `min/max` 额外接受 ISO 日期时间字符串；上传显式 `table_name` 按正则原样校验（`upload_` 前缀仅用于缺省文件名清洗）；GBK 上传统一转 UTF-8 落盘；`format` 大小写不敏感。
+  3. **口径中心**：`parse_status` 以规则文字为准（有 warning 即 `partial`），示例已同步为 `ok/[]`；`rollback` 按快照恢复 `status`；`source_sql` 非只读/多语句返回 `400 INVALID_METRIC`；重复 `confirm` 同一 `import_id` 允许追加；SQL 导入多语句重名自动加 `_2/_3` 后缀；`/api/metrics` 缺必填字段由 Pydantic 返回 `422 VALIDATION_ERROR`。SQL 润色 prompt 位于 `backend/app/metrics/prompts/`。
+  4. **问数/LLM**：`NLQAnswer` / `plan_used` 附加 `as_of_date`；只读 SQL 超时统一 `400 SQL_TIMEOUT`，问数路径记录 `validation.ok=false` 并保留凭据、HTTP 200；`max_rows_applied` 仅标识 `max_rows` 截断（`plan.limit` 截断只置 `truncated=true`）；`mode="llm"` 非法输出统一 `502 LLM_CALL_FAILED`，`auto` 回退规则并写入 warning；规则解析默认不启用 `time_field_ambiguous` 单独原因码（泛化量词归 `multiple_metrics`）。
+  5. **对拍**：`table` 来源表不存在返回 `400 TABLE_NOT_FOUND`，SQL 语法/列错误 `400 SQL_EXECUTION_ERROR`；聚合 `count` 语义：`measure="*"` 计行数、`measure=列名` 计该列非 NULL 数，`measure="*"` 配非 count → `400 INVALID_DIFF_REQUEST`；`sum/avg/min/max` 忽略 NULL/非数值，两侧均 null 视为相等；`diff_tasks.compare_columns_json` 存请求原文（`DiffResult.compare_columns` 为解析后的共有列交集）；仅重复键导致的 FAIL 不触发 `diff_consistency` issue（按其差异总量公式为 0）。
+  6. **反馈与评测**：`GET /api/eval/cases` 默认 `limit=100`（最大 100）；`expected_answer` 统一格式与容差写明；`explain` 定义要点采用确定性启发式；`eval_set.json` 同步策略（幂等、不覆盖用户修改、仅补齐空 expected_answer/expected_sql）与裸 LLM 基线判定细节写明；反馈沉淀用例可带 `expected_override`，前端提供「沉淀为回归用例（可修正期望口径）」弹窗与反馈行「重跑回归」（`POST /api/eval/run` 传 `case_ids`）按钮。
+  7. **前端/启停**：`start.bat` / `stop.bat` 一键启停；`NlqView` 按 §7.5 实现自动选图、表格常显与 ECharts 实例复用平滑刷新；`data/app.pid` 为运行时文件（不入库）。
+- 2026-12-30 v1.0：初稿。确定统一错误格式 `{code,message}`、SQLite 元数据表结构与 DDL、全部 REST API、共享结构（Metric/QueryPlan/NLQAnswer/HealthRule/HealthIssue/HealthReport/DiffRequest/DiffResult/Feedback/EvalCase/EvalRun/EvaluationResult）、8 类体检规则阈值语义与证据结构（25 条默认规则）、NLQ 确定性编译/时间范围/歧义反问/概念解释/只读护栏、演示库 Schema、数据文件格式、LLM Provider 接口。

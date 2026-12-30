@@ -57,7 +57,7 @@ interface GuideStep {
   examples?: string[]
 }
 
-const CALLOUT_KEY = 'ai_b6_onboarding_callout_dismissed'
+const CALLOUT_KEY = 'ai_onboarding_callout_dismissed'
 
 const router = useRouter()
 const loading = ref(false)

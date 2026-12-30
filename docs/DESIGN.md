@@ -105,7 +105,7 @@ Element Plus 组件仍用于复杂交互（表格、下拉、弹窗、抽屉、�
 ### 2.1 概览（`/home`，新增）
 
 1. 标题 + 一句话说明（本地用数闭环）+ 操作（刷新状态 / 开始问数）。
-2. 可关闭 callout：「第一次使用？跟着上面的步骤走一圈就能看到完整闭环」（localStorage `ai_b6_onboarding_callout_dismissed`）。
+2. 可关闭 callout：「第一次使用？跟着上面的步骤走一圈就能看到完整闭环」（localStorage `ai_onboarding_callout_dismissed`）。
 3. 数据概况统计条（6 张卡，数字全部来自真实 API；无记录显示 `—` 与引导文案，不编造）：业务表（张 / 行数）、体检问题数（最近一次 run）、生效口径（active）、累计问答、最近评测准确率、对拍任务。
 4. 「开始体验」引导（5 步）：① 查看数据概况 ② 跑一次数据体检 ③ 浏览口径中心 ④ 到 AI 问数问一个问题（3 个示例问题按钮，跳转 `/nlq?q=...` 自动提问）⑤ 用对拍核对两份数据。每步状态由真实 API 判断（`/api/tables`、`/api/health/runs`、`/api/metrics`、`/api/nlq/history`、`/api/diff`、`/api/eval/runs`），已完成显示 ✓，未完成显示主按钮「去体验 →」，右上角显示进度 `x / 5`。
 5. 页脚弱化提示：演示脚本 `docs/DEMO.md`、完整说明 `README.md`、政务合成数据声明。

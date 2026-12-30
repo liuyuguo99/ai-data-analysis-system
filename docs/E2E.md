@@ -85,7 +85,7 @@ E2E_PORT=8791 node scripts/e2e.mjs
 - 临时元数据库/服务日志：位于系统临时目录 `%TEMP%/ai_e2e_*`，运行结束自动删除；
 - E2E 不写 `data/app.db`、`data/uploads/`、不改 `data/demo.duckdb`（脚本内校验 SHA-256）。
 
-## 5. 实测记录（2026-12-30，B6 体验改版后）
+## 5. 实测记录（2026-12-30）
 
 从干净状态（`frontend/dist` 已重新构建、临时 `AI_META_DB`、`E2E_PORT=8791`，本机 8790 上的用户旧服务未触碰）连续运行两次，均通过：
 

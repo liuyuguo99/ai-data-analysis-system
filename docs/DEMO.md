@@ -186,5 +186,5 @@
 ### 录制前检查
 
 - [ ] 用全新元数据库（删除 `data/app.db` 或用临时 `AI_META_DB`）再录，保证反馈 ID 为 `#1`、回归用例为 `fb_1`、QA 历史 `#1` 为「上个月各区县的办件量是多少？」，与脚本预期一致；
-- [ ] 确认端口 8790 无旧进程；关闭其它通知弹窗；浏览器 localStorage 中 `ai_b6_onboarding_callout_dismissed` 清空后再录首页引导；
+- [ ] 确认端口 8790 无旧进程；关闭其它通知弹窗；浏览器 localStorage 中 `ai_onboarding_callout_dismissed` 清空后再录首页引导；
 - [x] v0.1 演示 GIF 已录制并放入 `docs/v0.1demo.gif`（约 0.8 MB），README「30 秒演示」已引用；后续版本重录时按上述规范命名并更新引用即可。
