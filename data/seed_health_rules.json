@@ -1,0 +1,425 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-30T10:30:34",
+  "as_of_date": "2026-12-30",
+  "note": "默认体检规则模板（25 条）。threshold 语义随 rule_type 不同，详见 docs/CONTRACT.md 与 rules[*] 中的说明。",
+  "rule_type_threshold_semantics": {
+    "null_rate": "允许的最大空值率（0~1），实际空值率 > threshold 触发，默认 0.05",
+    "uniqueness": "允许的重复多余行数（sum(count-1)），实际 > threshold 触发，默认 0",
+    "enum_domain": "允许的未登记枚举行数，实际 > threshold 触发，默认 0",
+    "value_range": "允许的越界/违规行数，实际 > threshold 触发，默认 0",
+    "freshness": "允许的最大停滞天数，stale_days = 基准日期 - max(时间列) 的天数 > threshold 触发，默认 7",
+    "row_volume": "允许的最大月度相对偏差（0~1），|当月行数-基线|/基线 > threshold 触发，默认 0.40",
+    "cross_table_consistency": "允许的孤儿行数或汇总差值绝对值的最大值，实际 > threshold 触发，默认 0",
+    "diff_consistency": "允许的差异行/差异键数量上限，超过即触发，默认 0（由对拍引擎执行）"
+  },
+  "rules": [
+    {
+      "id": "hr_null_cases_region_code",
+      "name": "cases.region_code 空值率",
+      "table": "cases",
+      "column": "region_code",
+      "rule_type": "null_rate",
+      "threshold": 0.05,
+      "params": {},
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "办件归属区县为空的比例不应超过 5%（空值率 = NULL 行数 / 总行数）"
+    },
+    {
+      "id": "hr_null_case_steps_operator_id",
+      "name": "case_steps.operator_id 空值率",
+      "table": "case_steps",
+      "column": "operator_id",
+      "rule_type": "null_rate",
+      "threshold": 0.05,
+      "params": {},
+      "severity": "medium",
+      "enabled": true,
+      "is_default": true,
+      "description": "办理环节经办人工号为空的比例不应超过 5%"
+    },
+    {
+      "id": "hr_null_case_evals_comment_tag",
+      "name": "case_evals.comment_tag 空值率",
+      "table": "case_evals",
+      "column": "comment_tag",
+      "rule_type": "null_rate",
+      "threshold": 0.05,
+      "params": {},
+      "severity": "low",
+      "enabled": true,
+      "is_default": true,
+      "description": "评价标签为空的比例不应超过 5%"
+    },
+    {
+      "id": "hr_null_cases_dept_code",
+      "name": "cases.dept_code 空值率",
+      "table": "cases",
+      "column": "dept_code",
+      "rule_type": "null_rate",
+      "threshold": 0.05,
+      "params": {},
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "办件所属部门为空的比例不应超过 5%（正常数据应为 0）"
+    },
+    {
+      "id": "hr_uniq_cases_case_id",
+      "name": "cases.case_id 唯一性",
+      "table": "cases",
+      "column": "case_id",
+      "rule_type": "uniqueness",
+      "threshold": 0,
+      "params": {
+        "key_columns": [
+          "case_id"
+        ]
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "办件编号 case_id 应唯一，重复多余行数不得超过 0"
+    },
+    {
+      "id": "hr_uniq_case_steps_case_step",
+      "name": "case_steps (case_id, step_no) 组合键唯一性",
+      "table": "case_steps",
+      "column": null,
+      "rule_type": "uniqueness",
+      "threshold": 0,
+      "params": {
+        "key_columns": [
+          "case_id",
+          "step_no"
+        ]
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "同一办件的环节序号应唯一，组合键重复多余行数不得超过 0"
+    },
+    {
+      "id": "hr_uniq_case_evals_eval_id",
+      "name": "case_evals.eval_id 唯一性",
+      "table": "case_evals",
+      "column": "eval_id",
+      "rule_type": "uniqueness",
+      "threshold": 0,
+      "params": {
+        "key_columns": [
+          "eval_id"
+        ]
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "评价编号 eval_id 应唯一"
+    },
+    {
+      "id": "hr_uniq_case_evals_case_id",
+      "name": "case_evals.case_id 唯一性",
+      "table": "case_evals",
+      "column": "case_id",
+      "rule_type": "uniqueness",
+      "threshold": 0,
+      "params": {
+        "key_columns": [
+          "case_id"
+        ]
+      },
+      "severity": "medium",
+      "enabled": true,
+      "is_default": true,
+      "description": "一件办件最多一条评价，case_id 应唯一"
+    },
+    {
+      "id": "hr_enum_cases_apply_channel",
+      "name": "cases.apply_channel 枚举值域",
+      "table": "cases",
+      "column": "apply_channel",
+      "rule_type": "enum_domain",
+      "threshold": 0,
+      "params": {
+        "allowed_values": [
+          "窗口",
+          "网上大厅",
+          "APP",
+          "自助终端"
+        ]
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "申请渠道仅允许登记值域：窗口/网上大厅/APP/自助终端"
+    },
+    {
+      "id": "hr_enum_cases_case_status",
+      "name": "cases.case_status 枚举值域",
+      "table": "cases",
+      "column": "case_status",
+      "rule_type": "enum_domain",
+      "threshold": 0,
+      "params": {
+        "allowed_values": [
+          "已办结",
+          "办理中",
+          "已退回",
+          "已撤销"
+        ]
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "办件状态仅允许登记值域：已办结/办理中/已退回/已撤销"
+    },
+    {
+      "id": "hr_enum_case_evals_comment_tag",
+      "name": "case_evals.comment_tag 枚举值域",
+      "table": "case_evals",
+      "column": "comment_tag",
+      "rule_type": "enum_domain",
+      "threshold": 0,
+      "params": {
+        "allowed_values": [
+          "非常满意",
+          "满意",
+          "基本满意",
+          "不满意"
+        ]
+      },
+      "severity": "medium",
+      "enabled": true,
+      "is_default": true,
+      "description": "评价标签仅允许登记值域：非常满意/满意/基本满意/不满意"
+    },
+    {
+      "id": "hr_enum_cases_applicant_type",
+      "name": "cases.applicant_type 枚举值域",
+      "table": "cases",
+      "column": "applicant_type",
+      "rule_type": "enum_domain",
+      "threshold": 0,
+      "params": {
+        "allowed_values": [
+          "自然人",
+          "法人"
+        ]
+      },
+      "severity": "medium",
+      "enabled": true,
+      "is_default": true,
+      "description": "申请人类型仅允许：自然人/法人"
+    },
+    {
+      "id": "hr_enum_case_evals_eval_channel",
+      "name": "case_evals.eval_channel 枚举值域",
+      "table": "case_evals",
+      "column": "eval_channel",
+      "rule_type": "enum_domain",
+      "threshold": 0,
+      "params": {
+        "allowed_values": [
+          "短信",
+          "APP",
+          "窗口评价器",
+          "网上大厅"
+        ]
+      },
+      "severity": "low",
+      "enabled": true,
+      "is_default": true,
+      "description": "评价渠道仅允许：短信/APP/窗口评价器/网上大厅"
+    },
+    {
+      "id": "hr_range_cases_fee_amount_min",
+      "name": "cases.fee_amount 非负",
+      "table": "cases",
+      "column": "fee_amount",
+      "rule_type": "value_range",
+      "threshold": 0,
+      "params": {
+        "min": 0
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "收费金额不得为负数"
+    },
+    {
+      "id": "hr_range_cases_actual_days",
+      "name": "cases.actual_days 范围",
+      "table": "cases",
+      "column": "actual_days",
+      "rule_type": "value_range",
+      "threshold": 0,
+      "params": {
+        "min": 0,
+        "max_ratio_column": "promise_days",
+        "max_ratio": 3
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "实际办结天数不得为负，且不得超过承诺时限的 3 倍"
+    },
+    {
+      "id": "hr_range_case_evals_score",
+      "name": "case_evals.satisfaction_score 范围",
+      "table": "case_evals",
+      "column": "satisfaction_score",
+      "rule_type": "value_range",
+      "threshold": 0,
+      "params": {
+        "min": 1,
+        "max": 5
+      },
+      "severity": "medium",
+      "enabled": true,
+      "is_default": true,
+      "description": "满意度评分必须为 1~5 的整数"
+    },
+    {
+      "id": "hr_range_cases_promise_days",
+      "name": "cases.promise_days 范围",
+      "table": "cases",
+      "column": "promise_days",
+      "rule_type": "value_range",
+      "threshold": 0,
+      "params": {
+        "min": 1,
+        "max": 60
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "承诺办结天数必须在 1~60 天之间"
+    },
+    {
+      "id": "hr_range_cases_time_order",
+      "name": "cases.finish_time 不早于 accept_time",
+      "table": "cases",
+      "column": "finish_time",
+      "rule_type": "value_range",
+      "threshold": 0,
+      "params": {
+        "gte_column": "accept_time"
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "办结时间不得早于受理时间（时间逻辑异常）"
+    },
+    {
+      "id": "hr_fresh_case_evals_eval_time",
+      "name": "case_evals.eval_time 新鲜度",
+      "table": "case_evals",
+      "column": "eval_time",
+      "rule_type": "freshness",
+      "threshold": 7,
+      "params": {},
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "评价表最新评价时间距运行当天不得超过 7 天（停更检测）"
+    },
+    {
+      "id": "hr_fresh_cases_accept_time",
+      "name": "cases.accept_time 新鲜度",
+      "table": "cases",
+      "column": "accept_time",
+      "rule_type": "freshness",
+      "threshold": 7,
+      "params": {},
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "办件表最新受理时间距运行当天不得超过 7 天"
+    },
+    {
+      "id": "hr_fresh_case_steps_step_start_time",
+      "name": "case_steps.step_start_time 新鲜度",
+      "table": "case_steps",
+      "column": "step_start_time",
+      "rule_type": "freshness",
+      "threshold": 7,
+      "params": {},
+      "severity": "medium",
+      "enabled": true,
+      "is_default": true,
+      "description": "环节表最新开始时间距运行当天不得超过 7 天"
+    },
+    {
+      "id": "hr_volume_cases_accept_time",
+      "name": "cases.accept_time 月度行数波动",
+      "table": "cases",
+      "column": "accept_time",
+      "rule_type": "row_volume",
+      "threshold": 0.4,
+      "params": {
+        "baseline_months": 3
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "按月统计受理行数，较前 3 个完整月均值的相对偏差不得超过 40%"
+    },
+    {
+      "id": "hr_cross_case_steps_orphan",
+      "name": "case_steps.case_id 外键孤儿行",
+      "table": "case_steps",
+      "column": "case_id",
+      "rule_type": "cross_table_consistency",
+      "threshold": 0,
+      "params": {
+        "mode": "orphan",
+        "parent_table": "cases",
+        "parent_column": "case_id"
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "办理环节的 case_id 必须存在于 cases 表"
+    },
+    {
+      "id": "hr_cross_case_evals_orphan",
+      "name": "case_evals.case_id 外键孤儿行",
+      "table": "case_evals",
+      "column": "case_id",
+      "rule_type": "cross_table_consistency",
+      "threshold": 0,
+      "params": {
+        "mode": "orphan",
+        "parent_table": "cases",
+        "parent_column": "case_id"
+      },
+      "severity": "medium",
+      "enabled": true,
+      "is_default": true,
+      "description": "评价记录的 case_id 必须存在于 cases 表"
+    },
+    {
+      "id": "hr_cross_cases_steps_completed",
+      "name": "cases 与 case_steps 月度已办结件数汇总一致",
+      "table": "cases",
+      "column": "case_status",
+      "rule_type": "cross_table_consistency",
+      "threshold": 0,
+      "params": {
+        "mode": "summary",
+        "child_table": "case_steps",
+        "parent_filter": "case_status = '已办结'",
+        "child_filter": "step_name = '办结'",
+        "join_key": "case_id",
+        "time_column": "accept_time",
+        "granularity": "month"
+      },
+      "severity": "high",
+      "enabled": true,
+      "is_default": true,
+      "description": "按受理月份统计：cases 中已办结件数应等于 case_steps 中出现「办结」环节的办件数"
+    }
+  ]
+}

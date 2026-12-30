@@ -1,0 +1,1544 @@
+{
+  "schema_version": "1.0",
+  "description": "种子口径与术语表（全部基于政务合成演示库 data/demo.duckdb，DuckDB 方言）。status=active 的口径在首次启动时导入 metrics；术语表用于概念解释（explain_concept）。",
+  "disclaimer": "配套演示库全部为合成数据，不包含任何真实单位、个人或业务数据。",
+  "metrics": [
+    {
+      "id": "m_case_volume",
+      "name": "办件量",
+      "aliases": [
+        "受理量",
+        "办件数",
+        "收件量",
+        "受理件数"
+      ],
+      "definition": "统计周期内受理的政务服务办件数量。时间口径：按受理时间 cases.accept_time 归属统计周期；固定过滤：排除办件状态为「已撤销」的记录（保留已办结、办理中、已退回）。口径陷阱：不要与按办结时间统计的「办结量」混淆；已撤销件不计入。",
+      "base_table": "cases",
+      "base_joins": [],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": []
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [
+        {
+          "field": "cases.case_status",
+          "op": "ne",
+          "value": "已撤销",
+          "semantic": "固定过滤：排除已撤销办件"
+        }
+      ],
+      "time_field": "cases.accept_time",
+      "formula": "COUNT(*)",
+      "source_sql": "SELECT date_trunc('month', c.accept_time) AS month, COUNT(*) AS value\n        FROM cases c\n        WHERE c.case_status <> '已撤销'\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "cases"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "件",
+      "is_additive": true,
+      "precision": 0,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_completed_volume",
+      "name": "办结量",
+      "aliases": [
+        "结件量",
+        "办结件数",
+        "完成办件量"
+      ],
+      "definition": "统计周期内已办结的办件数量。时间口径：按办结时间 cases.finish_time 归属统计周期；固定过滤：仅统计状态为「已办结」的办件。口径陷阱：与「办件量」不同，办结量按 finish_time 而非 accept_time 归属，跨月办件会落入办结月份。",
+      "base_table": "cases",
+      "base_joins": [],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": []
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [
+        {
+          "field": "cases.case_status",
+          "op": "eq",
+          "value": "已办结",
+          "semantic": "固定过滤：仅已办结办件"
+        }
+      ],
+      "time_field": "cases.finish_time",
+      "formula": "COUNT(*)",
+      "source_sql": "SELECT date_trunc('month', c.finish_time) AS month, COUNT(*) AS value\n        FROM cases c\n        WHERE c.case_status = '已办结'\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "cases"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "件",
+      "is_additive": true,
+      "precision": 0,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_on_time_rate",
+      "name": "按期办结率",
+      "aliases": [
+        "按期办结比例",
+        "按时办结率",
+        "按期完成率"
+      ],
+      "definition": "已办结办件中按期办结（cases.is_overdue = '否'）的件数占比（%）。时间口径：按办结时间 cases.finish_time 归属统计周期；分母为全部已办结办件。口径陷阱：按期与否以 is_overdue 字段为准，不是用 actual_days 现算；与超期率互补。",
+      "base_table": "cases",
+      "base_joins": [],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": []
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [
+        {
+          "field": "cases.case_status",
+          "op": "eq",
+          "value": "已办结",
+          "semantic": "固定过滤：仅已办结办件"
+        }
+      ],
+      "time_field": "cases.finish_time",
+      "formula": "100.0 * SUM(CASE WHEN cases.is_overdue = '否' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)",
+      "source_sql": "SELECT date_trunc('month', c.finish_time) AS month,\n               ROUND(100.0 * SUM(CASE WHEN c.is_overdue = '否' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS value\n        FROM cases c\n        WHERE c.case_status = '已办结'\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "cases"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "%",
+      "is_additive": false,
+      "precision": 2,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_overdue_count",
+      "name": "超期办件数",
+      "aliases": [
+        "超期件数",
+        "逾期办件数",
+        "超期数量"
+      ],
+      "definition": "已办结办件中超过承诺时限（cases.is_overdue = '是'）的办件数量。时间口径：按办结时间 cases.finish_time 归属统计周期；固定过滤：仅统计已办结且 is_overdue='是' 的办件。",
+      "base_table": "cases",
+      "base_joins": [],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": []
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [
+        {
+          "field": "cases.case_status",
+          "op": "eq",
+          "value": "已办结",
+          "semantic": "固定过滤：仅已办结办件"
+        },
+        {
+          "field": "cases.is_overdue",
+          "op": "eq",
+          "value": "是",
+          "semantic": "固定过滤：仅超期办件"
+        }
+      ],
+      "time_field": "cases.finish_time",
+      "formula": "SUM(CASE WHEN cases.is_overdue = '是' THEN 1 ELSE 0 END)",
+      "source_sql": "SELECT date_trunc('month', c.finish_time) AS month,\n               SUM(CASE WHEN c.is_overdue = '是' THEN 1 ELSE 0 END) AS value\n        FROM cases c\n        WHERE c.case_status = '已办结'\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "cases"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "件",
+      "is_additive": true,
+      "precision": 0,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_overdue_rate",
+      "name": "超期率",
+      "aliases": [
+        "超期比例",
+        "逾期率",
+        "超期办件占比"
+      ],
+      "definition": "已办结办件中超过承诺时限（cases.is_overdue = '是'）的件数占比（%）。时间口径：按办结时间 cases.finish_time；分母为全部已办结办件。口径陷阱：与「按期办结率」互补（两者之和约等于 100%），不要与超期办件数混淆。",
+      "base_table": "cases",
+      "base_joins": [],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": []
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [
+        {
+          "field": "cases.case_status",
+          "op": "eq",
+          "value": "已办结",
+          "semantic": "固定过滤：仅已办结办件"
+        }
+      ],
+      "time_field": "cases.finish_time",
+      "formula": "100.0 * SUM(CASE WHEN cases.is_overdue = '是' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)",
+      "source_sql": "SELECT date_trunc('month', c.finish_time) AS month,\n               ROUND(100.0 * SUM(CASE WHEN c.is_overdue = '是' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS value\n        FROM cases c\n        WHERE c.case_status = '已办结'\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "cases"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "%",
+      "is_additive": false,
+      "precision": 2,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_avg_duration",
+      "name": "平均办结时长",
+      "aliases": [
+        "平均办结天数",
+        "平均办理时长",
+        "平均办理天数"
+      ],
+      "definition": "已办结办件的实际办结天数（cases.actual_days）算术平均值，单位：天。时间口径：按办结时间 cases.finish_time 归属统计周期；固定过滤：仅已办结办件。口径陷阱：使用落库的 actual_days 字段（演示库含少量异常大值，会抬高均值），非已办结办件不参与计算。",
+      "base_table": "cases",
+      "base_joins": [],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": []
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [
+        {
+          "field": "cases.case_status",
+          "op": "eq",
+          "value": "已办结",
+          "semantic": "固定过滤：仅已办结办件"
+        }
+      ],
+      "time_field": "cases.finish_time",
+      "formula": "AVG(cases.actual_days)",
+      "source_sql": "SELECT date_trunc('month', c.finish_time) AS month, ROUND(AVG(c.actual_days), 2) AS value\n        FROM cases c\n        WHERE c.case_status = '已办结'\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "cases"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "天",
+      "is_additive": false,
+      "precision": 2,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_avg_satisfaction",
+      "name": "满意度平均分",
+      "aliases": [
+        "满意度均分",
+        "满意度得分",
+        "评价平均分"
+      ],
+      "definition": "办件评价的满意度评分（case_evals.satisfaction_score，1~5 分）算术平均值。时间口径：按评价时间 case_evals.eval_time 归属统计周期；仅统计能关联到办件主表的有效评价（INNER JOIN cases）；按区县/部门/事项类型等维度分析时，通过评价所属办件（cases）取维度。口径陷阱：评价表不存区域/部门，必须经 case_id 关联 cases 再关联维表。",
+      "base_table": "case_evals",
+      "base_joins": [
+        {
+          "table": "cases",
+          "on": "case_evals.case_id = cases.case_id"
+        }
+      ],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            },
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            },
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            },
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            },
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            }
+          ]
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            }
+          ]
+        },
+        {
+          "code": "eval_channel",
+          "name": "评价渠道",
+          "field": "case_evals.eval_channel",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [],
+      "time_field": "case_evals.eval_time",
+      "formula": "AVG(case_evals.satisfaction_score)",
+      "source_sql": "SELECT date_trunc('month', e.eval_time) AS month, ROUND(AVG(e.satisfaction_score), 2) AS value\n        FROM case_evals e\n        INNER JOIN cases c ON c.case_id = e.case_id\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "case_evals",
+        "cases",
+        "dim_region",
+        "dim_department",
+        "dim_item"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "分",
+      "is_additive": false,
+      "precision": 2,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_good_rate",
+      "name": "满意率",
+      "aliases": [
+        "好评率",
+        "满意度好评率",
+        "满意评价占比"
+      ],
+      "definition": "有效评价中满意度评分 ≥ 4 分的评价占比（%）。时间口径：按评价时间 case_evals.eval_time；仅统计能关联到办件主表的有效评价（INNER JOIN cases）；按维度分析时经评价所属办件取维度。口径陷阱：与「满意度平均分」不同，满意率是高分评价占比，不是平均分。",
+      "base_table": "case_evals",
+      "base_joins": [
+        {
+          "table": "cases",
+          "on": "case_evals.case_id = cases.case_id"
+        }
+      ],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            },
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            },
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            },
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            },
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            }
+          ]
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": [
+            {
+              "table": "cases",
+              "on": "case_evals.case_id = cases.case_id"
+            }
+          ]
+        },
+        {
+          "code": "eval_channel",
+          "name": "评价渠道",
+          "field": "case_evals.eval_channel",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [],
+      "time_field": "case_evals.eval_time",
+      "formula": "100.0 * SUM(CASE WHEN case_evals.satisfaction_score >= 4 THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)",
+      "source_sql": "SELECT date_trunc('month', e.eval_time) AS month,\n               ROUND(100.0 * SUM(CASE WHEN e.satisfaction_score >= 4 THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS value\n        FROM case_evals e\n        INNER JOIN cases c ON c.case_id = e.case_id\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "case_evals",
+        "cases",
+        "dim_region",
+        "dim_department",
+        "dim_item"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "%",
+      "is_additive": false,
+      "precision": 2,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_online_rate",
+      "name": "网办率",
+      "aliases": [
+        "网上办件占比",
+        "网上办理率",
+        "线上办件占比"
+      ],
+      "definition": "受理办件中通过线上渠道（apply_channel 属于 网上大厅 / APP / 自助终端）办理的件数占比（%）＝线上渠道受理件数 ÷ 全部受理件数（排除已撤销）。时间口径：按受理时间 cases.accept_time；口径陷阱：线上渠道固定为 网上大厅/APP/自助终端 三类，「窗口」不算；分母排除已撤销。",
+      "base_table": "cases",
+      "base_joins": [],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": []
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [
+        {
+          "field": "cases.case_status",
+          "op": "ne",
+          "value": "已撤销",
+          "semantic": "固定过滤：排除已撤销办件"
+        }
+      ],
+      "time_field": "cases.accept_time",
+      "formula": "100.0 * SUM(CASE WHEN cases.apply_channel IN ('网上大厅','APP','自助终端') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)",
+      "source_sql": "SELECT date_trunc('month', c.accept_time) AS month,\n               ROUND(100.0 * SUM(CASE WHEN c.apply_channel IN ('网上大厅','APP','自助终端') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0), 2) AS value\n        FROM cases c\n        WHERE c.case_status <> '已撤销'\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "cases"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "%",
+      "is_additive": false,
+      "precision": 2,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_fee_total",
+      "name": "收费总额",
+      "aliases": [
+        "收费金额合计",
+        "收费合计",
+        "收费金额"
+      ],
+      "definition": "统计周期内受理办件的收费金额合计（SUM(cases.fee_amount)，单位：元）。时间口径：按受理时间 cases.accept_time 归属统计周期；固定过滤：排除已撤销办件（已撤销不收费）。口径陷阱：直接汇总落库 fee_amount，演示库含少量负值脏数据会被原样计入，真实使用时需先通过数据体检修复。",
+      "base_table": "cases",
+      "base_joins": [],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": []
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [
+        {
+          "field": "cases.case_status",
+          "op": "ne",
+          "value": "已撤销",
+          "semantic": "固定过滤：排除已撤销办件"
+        }
+      ],
+      "time_field": "cases.accept_time",
+      "formula": "SUM(cases.fee_amount)",
+      "source_sql": "SELECT date_trunc('month', c.accept_time) AS month, ROUND(SUM(c.fee_amount), 2) AS value\n        FROM cases c\n        WHERE c.case_status <> '已撤销'\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "cases"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "元",
+      "is_additive": true,
+      "precision": 2,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_offline_window_volume",
+      "name": "线下窗口办件量",
+      "aliases": [
+        "窗口办件量",
+        "窗口受理量",
+        "线下办件量"
+      ],
+      "definition": "统计周期内通过线下窗口（cases.apply_channel = '窗口'）受理的办件数量。时间口径：按受理时间 cases.accept_time；固定过滤：排除已撤销办件，且申请渠道固定为「窗口」。口径陷阱：不能直接拿「办件量」按渠道筛选代替的情况需确认渠道枚举是否漂移。",
+      "base_table": "cases",
+      "base_joins": [],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": []
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [
+        {
+          "field": "cases.case_status",
+          "op": "ne",
+          "value": "已撤销",
+          "semantic": "固定过滤：排除已撤销办件"
+        },
+        {
+          "field": "cases.apply_channel",
+          "op": "eq",
+          "value": "窗口",
+          "semantic": "固定过滤：仅窗口渠道"
+        }
+      ],
+      "time_field": "cases.accept_time",
+      "formula": "COUNT(*)",
+      "source_sql": "SELECT date_trunc('month', c.accept_time) AS month, COUNT(*) AS value\n        FROM cases c\n        WHERE c.case_status <> '已撤销' AND c.apply_channel = '窗口'\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "cases"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "件",
+      "is_additive": true,
+      "precision": 0,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_legal_person_volume",
+      "name": "法人办件量",
+      "aliases": [
+        "企业办件量",
+        "法人受理量",
+        "法人单位办件量"
+      ],
+      "definition": "统计周期内申请人为法人（cases.applicant_type = '法人'）的受理办件数量。时间口径：按受理时间 cases.accept_time；固定过滤：排除已撤销办件，且申请人类型固定为「法人」。口径陷阱：不是全部办件量，自然人办件不计入。",
+      "base_table": "cases",
+      "base_joins": [],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": []
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [
+        {
+          "field": "cases.case_status",
+          "op": "ne",
+          "value": "已撤销",
+          "semantic": "固定过滤：排除已撤销办件"
+        },
+        {
+          "field": "cases.applicant_type",
+          "op": "eq",
+          "value": "法人",
+          "semantic": "固定过滤：仅法人办件"
+        }
+      ],
+      "time_field": "cases.accept_time",
+      "formula": "COUNT(*)",
+      "source_sql": "SELECT date_trunc('month', c.accept_time) AS month, COUNT(*) AS value\n        FROM cases c\n        WHERE c.case_status <> '已撤销' AND c.applicant_type = '法人'\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "cases"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "件",
+      "is_additive": true,
+      "precision": 0,
+      "version": 1,
+      "change_note": "种子口径"
+    },
+    {
+      "id": "m_pending_count",
+      "name": "在办件数",
+      "aliases": [
+        "在办量",
+        "办理中件数",
+        "办理中办件数"
+      ],
+      "definition": "统计周期内受理且当前状态为「办理中」的办件数量。时间口径：按受理时间 cases.accept_time 归属统计周期；固定过滤：仅 cases.case_status = '办理中'。口径陷阱：属于「办件量」的子集（已撤销、已办结、已退回均不计入），不要与办件量或办结量混淆。",
+      "base_table": "cases",
+      "base_joins": [],
+      "dimensions": [
+        {
+          "code": "region",
+          "name": "区县",
+          "field": "dim_region.region_code",
+          "label_field": "dim_region.region_name",
+          "joins": [
+            {
+              "table": "dim_region",
+              "on": "cases.region_code = dim_region.region_code"
+            }
+          ]
+        },
+        {
+          "code": "dept",
+          "name": "部门",
+          "field": "dim_department.dept_code",
+          "label_field": "dim_department.dept_name",
+          "joins": [
+            {
+              "table": "dim_department",
+              "on": "cases.dept_code = dim_department.dept_code"
+            }
+          ]
+        },
+        {
+          "code": "item",
+          "name": "事项",
+          "field": "dim_item.item_code",
+          "label_field": "dim_item.item_name",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "item_type",
+          "name": "事项类型",
+          "field": "dim_item.item_type",
+          "label_field": "dim_item.item_type",
+          "joins": [
+            {
+              "table": "dim_item",
+              "on": "cases.item_code = dim_item.item_code"
+            }
+          ]
+        },
+        {
+          "code": "channel",
+          "name": "申请渠道",
+          "field": "cases.apply_channel",
+          "label_field": null,
+          "joins": []
+        },
+        {
+          "code": "applicant_type",
+          "name": "申请人类型",
+          "field": "cases.applicant_type",
+          "label_field": null,
+          "joins": []
+        }
+      ],
+      "filters": [
+        {
+          "field": "cases.case_status",
+          "op": "eq",
+          "value": "办理中",
+          "semantic": "固定过滤：仅办理中办件"
+        }
+      ],
+      "time_field": "cases.accept_time",
+      "formula": "COUNT(*)",
+      "source_sql": "SELECT date_trunc('month', c.accept_time) AS month, COUNT(*) AS value\n        FROM cases c\n        WHERE c.case_status = '办理中'\n        GROUP BY 1 ORDER BY 1",
+      "source_tables": [
+        "cases"
+      ],
+      "owner": "system",
+      "status": "active",
+      "unit": "件",
+      "is_additive": false,
+      "precision": 0,
+      "version": 1,
+      "change_note": "种子口径"
+    }
+  ],
+  "glossary": [
+    {
+      "term": "办件质效",
+      "aliases": [
+        "政务服务质效",
+        "办件质量效率",
+        "质效"
+      ],
+      "definition": "衡量政务服务办件「办得快不快、合不合规、群众满不满意」的一组综合表现，通常由按期办结率、平均办结时长、超期率、满意度平均分等口径共同刻画，是一个复合概念，不对应单一数字口径。",
+      "related_metric_ids": [
+        "m_on_time_rate",
+        "m_avg_duration",
+        "m_overdue_rate",
+        "m_avg_satisfaction"
+      ],
+      "compare_with": [
+        "部门绩效考核"
+      ]
+    },
+    {
+      "term": "部门绩效考核",
+      "aliases": [
+        "绩效考核",
+        "部门考核",
+        "绩效考评"
+      ],
+      "definition": "对部门整体工作的考核评价体系，除办件质效外还包含工作量、改革创新、作风建设、纪律合规等多个维度；办件质效只是绩效考核的组成部分之一，不能把办件质效等同于部门绩效考核。",
+      "related_metric_ids": [
+        "m_on_time_rate",
+        "m_avg_duration",
+        "m_overdue_rate",
+        "m_case_volume"
+      ],
+      "compare_with": [
+        "办件质效"
+      ]
+    },
+    {
+      "term": "受理量",
+      "aliases": [
+        "办件量",
+        "收件量",
+        "办件数"
+      ],
+      "definition": "按受理时间（accept_time）归属统计的受理办件数量，固定排除状态为「已撤销」的办件；反映窗口/线上渠道收件的业务量。",
+      "related_metric_ids": [
+        "m_case_volume"
+      ],
+      "compare_with": [
+        "办结量"
+      ]
+    },
+    {
+      "term": "办结量",
+      "aliases": [
+        "结件量",
+        "办结件数"
+      ],
+      "definition": "按办结时间（finish_time）归属统计、状态为「已办结」的办件数量；一笔跨月办件会计入其实际办结的月份，而不是受理月份。",
+      "related_metric_ids": [
+        "m_completed_volume"
+      ],
+      "compare_with": [
+        "受理量",
+        "办件量"
+      ]
+    },
+    {
+      "term": "按期办结率",
+      "aliases": [
+        "按时办结率",
+        "按期办结比例"
+      ],
+      "definition": "已办结办件中 is_overdue = '否'（未超过承诺时限）的件数占比，反映在承诺时限内完成办理的比例；按办结时间归属统计周期。",
+      "related_metric_ids": [
+        "m_on_time_rate"
+      ],
+      "compare_with": [
+        "超期率"
+      ]
+    },
+    {
+      "term": "超期率",
+      "aliases": [
+        "逾期率",
+        "超期比例"
+      ],
+      "definition": "已办结办件中 is_overdue = '是'（超过承诺时限）的件数占比；与按期办结率互为补数（两者之和约等于 100%），不要把超期率与超期办件数（绝对件数）混淆。",
+      "related_metric_ids": [
+        "m_overdue_rate",
+        "m_overdue_count"
+      ],
+      "compare_with": [
+        "按期办结率"
+      ]
+    },
+    {
+      "term": "法定时限",
+      "aliases": [
+        "法定期限",
+        "法定办理时限"
+      ],
+      "definition": "法律法规规定的事项最长办结时限（dim_item.legal_days），是不可突破的底线要求；承诺时限通常短于或等于法定时限。",
+      "related_metric_ids": [],
+      "compare_with": [
+        "承诺时限"
+      ]
+    },
+    {
+      "term": "承诺时限",
+      "aliases": [
+        "承诺办结时限",
+        "承诺办理时限",
+        "承诺期限"
+      ],
+      "definition": "部门对外承诺的办结时限（cases.promise_days / dim_item.promised_days，以天计）；实际办结天数超过承诺时限即判定为超期（is_overdue = '是'），考核以承诺时限为准。",
+      "related_metric_ids": [
+        "m_on_time_rate",
+        "m_overdue_rate",
+        "m_overdue_count"
+      ],
+      "compare_with": [
+        "法定时限",
+        "办结时长"
+      ]
+    },
+    {
+      "term": "办结时长",
+      "aliases": [
+        "实际办结天数",
+        "办理时长",
+        "实际办理天数"
+      ],
+      "definition": "一笔办件从受理到办结实际经历的天数（cases.actual_days，仅已办结办件有值）；平均办结时长是已办结办件 actual_days 的均值，用于衡量办理效率。",
+      "related_metric_ids": [
+        "m_avg_duration"
+      ],
+      "compare_with": [
+        "承诺时限"
+      ]
+    },
+    {
+      "term": "网办率",
+      "aliases": [
+        "网上办件占比",
+        "网上办理率",
+        "线上办件占比"
+      ],
+      "definition": "受理办件中通过线上渠道（网上大厅、APP、自助终端）办理的件数占比（%），分母为全部受理办件（排除已撤销），窗口办件不计入线上。",
+      "related_metric_ids": [
+        "m_online_rate",
+        "m_offline_window_volume"
+      ],
+      "compare_with": [
+        "窗口办件量"
+      ]
+    },
+    {
+      "term": "12345 热线工单",
+      "aliases": [
+        "12345 热线",
+        "便民热线工单",
+        "热线工单"
+      ],
+      "definition": "群众通过 12345 政务服务便民热线提出的咨询、投诉、建议等诉求工单，与政务服务事项办件不是同一类业务，不计入办件量、办结量等口径，本演示库也不包含热线工单数据。",
+      "related_metric_ids": [],
+      "compare_with": [
+        "办件量",
+        "受理量"
+      ]
+    },
+    {
+      "term": "超期办件",
+      "aliases": [
+        "超期件",
+        "逾期办件"
+      ],
+      "definition": "已办结且实际办结天数超过承诺时限（is_overdue = '是'）的办件；未办结的「办理中」办件不会进入超期统计，超期办件数按办结时间归属统计周期。",
+      "related_metric_ids": [
+        "m_overdue_count",
+        "m_overdue_rate"
+      ],
+      "compare_with": [
+        "按期办结率"
+      ]
+    }
+  ]
+}

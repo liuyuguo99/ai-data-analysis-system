@@ -1,0 +1,1729 @@
+{
+  "schema_version": "1.0",
+  "description": "NLQ 评测集初稿（41 条：问数 27 / 歧义反问 4 / 概念解释 10）。只定义问句与期望结构，expected_answer / expected_sql 留空，由 B4 用确定性编译器与参考 SQL 实测回填，不预先写死数字。",
+  "as_of_reference": "2026-12-30",
+  "anchoring_note": "相对时间（上个月/本月/今年/最近3个月）以运行当日（演示库 as_of）为基准解释；q14 的 custom 季度范围锚定 as_of 所在年份 2026。时间范围语义见 docs/CONTRACT.md §7.2。",
+  "total": 41,
+  "distribution": {
+    "ask": 27,
+    "clarify": 4,
+    "explain": 10
+  },
+  "cases": [
+    {
+      "id": "q01",
+      "question": "上个月各区县的办件量是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "region"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "演示主问题。口径=办件量（按 accept_time 归属上个月，固定过滤排除已撤销）；按区县分组，维表 LEFT JOIN，输出 region_code 与 region_name 两列，value 为办件量。判定：metric_id=m_case_volume、维度 region、时间 last_month。注意：cases.region_code 有约 8% 空值脏数据，LEFT JOIN 下会形成 1 个 region 为 NULL 的分组，共 9 组（8 个区县 + 1 个 NULL 组）；具体数值以 B4 用编译器实测回填为准。",
+      "expected_answer": {
+        "columns": [
+          "region",
+          "region_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "region": "QC01",
+            "region_name": "云河区",
+            "value": 534
+          },
+          {
+            "region": "QC02",
+            "region_name": "青禾区",
+            "value": 430
+          },
+          {
+            "region": "QC03",
+            "region_name": "星澜区",
+            "value": 444
+          },
+          {
+            "region": "QC04",
+            "region_name": "栖溪区",
+            "value": 342
+          },
+          {
+            "region": "QC05",
+            "region_name": "望川区",
+            "value": 366
+          },
+          {
+            "region": "QC06",
+            "region_name": "松泉区",
+            "value": 262
+          },
+          {
+            "region": "XQ01",
+            "region_name": "青岚县",
+            "value": 372
+          },
+          {
+            "region": "XQ02",
+            "region_name": "云岭县",
+            "value": 296
+          },
+          {
+            "region": null,
+            "region_name": null,
+            "value": 246
+          }
+        ],
+        "row_count": 9
+      },
+      "expected_sql": "SELECT dim_region.region_code AS region, dim_region.region_name AS region_name, COUNT(*) AS value FROM cases LEFT JOIN dim_region ON cases.region_code = dim_region.region_code WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-01 00:00:00' GROUP BY 1, 2 ORDER BY region ASC NULLS LAST, region_name ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q02",
+      "question": "今年每个月的办件量趋势如何？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "this_year"
+      },
+      "expected_granularity": "month",
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "按月趋势：时间范围今年（2026-01-01~2026-12-31），按 accept_time 截取、按月分组；图表建议折线 line；不叠加额外过滤（排除已撤销来自口径固定过滤）。",
+      "expected_answer": {
+        "columns": [
+          "period",
+          "value"
+        ],
+        "rows": [
+          {
+            "period": "2026-01",
+            "value": 2906
+          },
+          {
+            "period": "2026-02",
+            "value": 2386
+          },
+          {
+            "period": "2026-03",
+            "value": 3434
+          },
+          {
+            "period": "2026-04",
+            "value": 3249
+          },
+          {
+            "period": "2026-05",
+            "value": 3515
+          },
+          {
+            "period": "2026-06",
+            "value": 3481
+          },
+          {
+            "period": "2026-07",
+            "value": 3508
+          },
+          {
+            "period": "2026-08",
+            "value": 3441
+          },
+          {
+            "period": "2026-09",
+            "value": 1526
+          },
+          {
+            "period": "2026-10",
+            "value": 3518
+          },
+          {
+            "period": "2026-11",
+            "value": 3292
+          },
+          {
+            "period": "2026-12",
+            "value": 3363
+          }
+        ],
+        "row_count": 12
+      },
+      "expected_sql": "SELECT strftime(cases.accept_time, '%Y-%m') AS period, COUNT(*) AS value FROM cases WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-01-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-31 00:00:00' GROUP BY 1 ORDER BY period ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q03",
+      "question": "最近3个月每个月的收件量是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_n_months",
+        "n": 3
+      },
+      "expected_granularity": "month",
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "别名同义：收件量→办件量（m_case_volume）。last_n_months(n=3)=含当月在内的最近 3 个自然月（2026-10-01~2026-12-30/数据至 12-29），按月分组。",
+      "expected_answer": {
+        "columns": [
+          "period",
+          "value"
+        ],
+        "rows": [
+          {
+            "period": "2026-10",
+            "value": 3518
+          },
+          {
+            "period": "2026-11",
+            "value": 3292
+          },
+          {
+            "period": "2026-12",
+            "value": 3363
+          }
+        ],
+        "row_count": 3
+      },
+      "expected_sql": "SELECT strftime(cases.accept_time, '%Y-%m') AS period, COUNT(*) AS value FROM cases WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-10-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-31 00:00:00' GROUP BY 1 ORDER BY period ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q04",
+      "question": "今年各区的办件量排名",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "region"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "this_year"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": "value_desc",
+      "expected_note": "排名问法：按区县分组，按办件量降序排列（expected_sort=value_desc）；时间今年、口径 m_case_volume（按受理时间）。",
+      "expected_answer": {
+        "columns": [
+          "region",
+          "region_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "region": "QC01",
+            "region_name": "云河区",
+            "value": 5843
+          },
+          {
+            "region": "QC02",
+            "region_name": "青禾区",
+            "value": 5320
+          },
+          {
+            "region": "QC03",
+            "region_name": "星澜区",
+            "value": 4855
+          },
+          {
+            "region": "XQ01",
+            "region_name": "青岚县",
+            "value": 4185
+          },
+          {
+            "region": "QC04",
+            "region_name": "栖溪区",
+            "value": 4111
+          },
+          {
+            "region": "QC05",
+            "region_name": "望川区",
+            "value": 3756
+          },
+          {
+            "region": "XQ02",
+            "region_name": "云岭县",
+            "value": 3451
+          },
+          {
+            "region": "QC06",
+            "region_name": "松泉区",
+            "value": 3083
+          },
+          {
+            "region": null,
+            "region_name": null,
+            "value": 3015
+          }
+        ],
+        "row_count": 9
+      },
+      "expected_sql": "SELECT dim_region.region_code AS region, dim_region.region_name AS region_name, COUNT(*) AS value FROM cases LEFT JOIN dim_region ON cases.region_code = dim_region.region_code WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-01-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-31 00:00:00' GROUP BY 1, 2 ORDER BY value DESC NULLS LAST, region ASC NULLS LAST, region_name ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q05",
+      "question": "上个月各部门的结件量是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_completed_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "dept"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "别名同义：结件量→办结量（m_completed_volume）。口径陷阱：办结量按 finish_time（办结时间）归属上个月，而不是 accept_time；按部门分组，部门名称取 dim_department.dept_name。",
+      "expected_answer": {
+        "columns": [
+          "dept",
+          "dept_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "dept": "BM01",
+            "dept_name": "市场准入科",
+            "value": 1055
+          },
+          {
+            "dept": "BM02",
+            "dept_name": "项目服务科",
+            "value": 220
+          },
+          {
+            "dept": "BM03",
+            "dept_name": "社会事务科",
+            "value": 207
+          },
+          {
+            "dept": "BM04",
+            "dept_name": "规划建设科",
+            "value": 192
+          },
+          {
+            "dept": "BM05",
+            "dept_name": "交通城管科",
+            "value": 191
+          },
+          {
+            "dept": "BM06",
+            "dept_name": "农林水利科",
+            "value": 166
+          },
+          {
+            "dept": "BM07",
+            "dept_name": "文教卫生科",
+            "value": 314
+          },
+          {
+            "dept": "BM08",
+            "dept_name": "公共资源交易科",
+            "value": 181
+          },
+          {
+            "dept": "BM09",
+            "dept_name": "应急管理科",
+            "value": 96
+          },
+          {
+            "dept": "BM10",
+            "dept_name": "综合审批科",
+            "value": 329
+          }
+        ],
+        "row_count": 10
+      },
+      "expected_sql": "SELECT dim_department.dept_code AS dept, dim_department.dept_name AS dept_name, COUNT(*) AS value FROM cases LEFT JOIN dim_department ON cases.dept_code = dim_department.dept_code WHERE cases.case_status = '已办结' AND cases.finish_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.finish_time < TIMESTAMP '2026-12-01 00:00:00' GROUP BY 1, 2 ORDER BY dept ASC NULLS LAST, dept_name ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q06",
+      "question": "今年按事项类型的办件量分布",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "item_type"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "this_year"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "按事项类型分组：item_type 来自 dim_item.item_type，需 cases JOIN dim_item；时间今年；口径 m_case_volume。",
+      "expected_answer": {
+        "columns": [
+          "item_type",
+          "item_type_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "item_type": "公共服务",
+            "item_type_name": "公共服务",
+            "value": 5033
+          },
+          {
+            "item_type": "其他行政权力",
+            "item_type_name": "其他行政权力",
+            "value": 2834
+          },
+          {
+            "item_type": "行政确认",
+            "item_type_name": "行政确认",
+            "value": 2537
+          },
+          {
+            "item_type": "行政许可",
+            "item_type_name": "行政许可",
+            "value": 27215
+          }
+        ],
+        "row_count": 4
+      },
+      "expected_sql": "SELECT dim_item.item_type AS item_type, dim_item.item_type AS item_type_name, COUNT(*) AS value FROM cases LEFT JOIN dim_item ON cases.item_code = dim_item.item_code WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-01-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-31 00:00:00' GROUP BY 1, 2 ORDER BY item_type ASC NULLS LAST, item_type_name ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q07",
+      "question": "上个月按申请渠道的办件量是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "channel"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "按申请渠道 cases.apply_channel 分组；演示库含未登记渠道「网上」「APP端」脏值，不做清洗会单独成组（清洗属体检职责）；时间上个月。",
+      "expected_answer": {
+        "columns": [
+          "channel",
+          "value"
+        ],
+        "rows": [
+          {
+            "channel": "APP",
+            "value": 623
+          },
+          {
+            "channel": "窗口",
+            "value": 1194
+          },
+          {
+            "channel": "网上",
+            "value": 3
+          },
+          {
+            "channel": "网上大厅",
+            "value": 1208
+          },
+          {
+            "channel": "自助终端",
+            "value": 264
+          }
+        ],
+        "row_count": 5
+      },
+      "expected_sql": "SELECT cases.apply_channel AS channel, COUNT(*) AS value FROM cases WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-01 00:00:00' GROUP BY 1 ORDER BY channel ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q08",
+      "question": "上个月云河区的办件量是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [
+        {
+          "field": "region",
+          "op": "eq",
+          "value": "云河区"
+        }
+      ],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "筛选某区县：把「云河区」解析为 region_code（QC01，dim_region）或按 region_name 过滤；不分组；时间上个月；口径固定过滤仍排除已撤销。",
+      "expected_answer": {
+        "columns": [
+          "value"
+        ],
+        "rows": [
+          {
+            "value": 534
+          }
+        ],
+        "row_count": 1
+      },
+      "expected_sql": "SELECT COUNT(*) AS value FROM cases LEFT JOIN dim_region ON cases.region_code = dim_region.region_code WHERE cases.case_status <> '已撤销' AND (dim_region.region_name = '云河区' OR dim_region.region_code = '云河区') AND cases.accept_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-01 00:00:00' LIMIT 1001"
+    },
+    {
+      "id": "q09",
+      "question": "上个月市场准入科的办件量是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [
+        {
+          "field": "dept",
+          "op": "eq",
+          "value": "市场准入科"
+        }
+      ],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "筛选某部门：把「市场准入科」解析为 dept_code（BM01，dim_department）或按 dept_name 过滤；不分组；时间上个月。",
+      "expected_answer": {
+        "columns": [
+          "value"
+        ],
+        "rows": [
+          {
+            "value": 1170
+          }
+        ],
+        "row_count": 1
+      },
+      "expected_sql": "SELECT COUNT(*) AS value FROM cases LEFT JOIN dim_department ON cases.dept_code = dim_department.dept_code WHERE cases.case_status <> '已撤销' AND (dim_department.dept_name = '市场准入科' OR dim_department.dept_code = '市场准入科') AND cases.accept_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-01 00:00:00' LIMIT 1001"
+    },
+    {
+      "id": "q10",
+      "question": "今年法人办件量是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_legal_person_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "this_year"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "命中带固定过滤口径「法人办件量」（applicant_type='法人' 且排除已撤销，按 accept_time）；陷阱：不能回退为全部办件量 m_case_volume；不分组、今年。",
+      "expected_answer": {
+        "columns": [
+          "value"
+        ],
+        "rows": [
+          {
+            "value": 13700
+          }
+        ],
+        "row_count": 1
+      },
+      "expected_sql": "SELECT COUNT(*) AS value FROM cases WHERE cases.case_status <> '已撤销' AND cases.applicant_type = '法人' AND cases.accept_time >= TIMESTAMP '2026-01-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-31 00:00:00' LIMIT 1001"
+    },
+    {
+      "id": "q11",
+      "question": "上个月线下窗口办件量是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_offline_window_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "命中带固定过滤口径「线下窗口办件量」（apply_channel='窗口' 且排除已撤销，按 accept_time）；陷阱：不是全部办件量；时间上个月。",
+      "expected_answer": {
+        "columns": [
+          "value"
+        ],
+        "rows": [
+          {
+            "value": 1194
+          }
+        ],
+        "row_count": 1
+      },
+      "expected_sql": "SELECT COUNT(*) AS value FROM cases WHERE cases.case_status <> '已撤销' AND cases.apply_channel = '窗口' AND cases.accept_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-01 00:00:00' LIMIT 1001"
+    },
+    {
+      "id": "q12",
+      "question": "本月至今的办件数是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "this_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "时间范围本月（2026-12-01 至运行日/数据截至 12-29，按 accept_time）；别名同义「办件数」→m_case_volume；统计包含办理中/已退回，仅排除已撤销。",
+      "expected_answer": {
+        "columns": [
+          "value"
+        ],
+        "rows": [
+          {
+            "value": 3363
+          }
+        ],
+        "row_count": 1
+      },
+      "expected_sql": "SELECT COUNT(*) AS value FROM cases WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-12-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-31 00:00:00' LIMIT 1001"
+    },
+    {
+      "id": "q13",
+      "question": "上个月网办率是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_online_rate",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "别名直接命中网办率 m_online_rate：线上渠道（网上大厅/APP/自助终端）受理件数 ÷ 全部受理件数（排除已撤销）×100%；时间按 accept_time 归属上个月；结果单值（百分比）。",
+      "expected_answer": {
+        "columns": [
+          "value"
+        ],
+        "rows": [
+          {
+            "value": 63.64
+          }
+        ],
+        "row_count": 1
+      },
+      "expected_sql": "SELECT 100.0 * SUM(CASE WHEN cases.apply_channel IN ('网上大厅','APP','自助终端') THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0) AS value FROM cases WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-01 00:00:00' LIMIT 1001"
+    },
+    {
+      "id": "q14",
+      "question": "今年一季度各区县的办件量是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "region"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "custom",
+        "start": "2026-01-01",
+        "end": "2026-03-31"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "某季度：custom 时间范围 2026-01-01~2026-03-31（2026 年第一季度，锚定演示库 as_of=2026-12-30 所在年份）；按区县分组；口径 m_case_volume 按 accept_time 截取。",
+      "expected_answer": {
+        "columns": [
+          "region",
+          "region_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "region": "QC01",
+            "region_name": "云河区",
+            "value": 1406
+          },
+          {
+            "region": "QC02",
+            "region_name": "青禾区",
+            "value": 1270
+          },
+          {
+            "region": "QC03",
+            "region_name": "星澜区",
+            "value": 1132
+          },
+          {
+            "region": "QC04",
+            "region_name": "栖溪区",
+            "value": 897
+          },
+          {
+            "region": "QC05",
+            "region_name": "望川区",
+            "value": 844
+          },
+          {
+            "region": "QC06",
+            "region_name": "松泉区",
+            "value": 702
+          },
+          {
+            "region": "XQ01",
+            "region_name": "青岚县",
+            "value": 945
+          },
+          {
+            "region": "XQ02",
+            "region_name": "云岭县",
+            "value": 778
+          },
+          {
+            "region": null,
+            "region_name": null,
+            "value": 752
+          }
+        ],
+        "row_count": 9
+      },
+      "expected_sql": "SELECT dim_region.region_code AS region, dim_region.region_name AS region_name, COUNT(*) AS value FROM cases LEFT JOIN dim_region ON cases.region_code = dim_region.region_code WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-01-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-04-01 00:00:00' GROUP BY 1, 2 ORDER BY region ASC NULLS LAST, region_name ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q15",
+      "question": "上个月各区县平均办理时长是多少天？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_avg_duration",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "region"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "别名同义：平均办理时长→平均办结时长（m_avg_duration）。口径：已办结办件 actual_days 均值，按 finish_time 归属上个月；按办件所属区县分组；单位天。",
+      "expected_answer": {
+        "columns": [
+          "region",
+          "region_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "region": "QC01",
+            "region_name": "云河区",
+            "value": 3.54
+          },
+          {
+            "region": "QC02",
+            "region_name": "青禾区",
+            "value": 3.67
+          },
+          {
+            "region": "QC03",
+            "region_name": "星澜区",
+            "value": 3.75
+          },
+          {
+            "region": "QC04",
+            "region_name": "栖溪区",
+            "value": 3.69
+          },
+          {
+            "region": "QC05",
+            "region_name": "望川区",
+            "value": 3.54
+          },
+          {
+            "region": "QC06",
+            "region_name": "松泉区",
+            "value": 3.96
+          },
+          {
+            "region": "XQ01",
+            "region_name": "青岚县",
+            "value": 3.66
+          },
+          {
+            "region": "XQ02",
+            "region_name": "云岭县",
+            "value": 3.41
+          },
+          {
+            "region": null,
+            "region_name": null,
+            "value": 3.59
+          }
+        ],
+        "row_count": 9
+      },
+      "expected_sql": "SELECT dim_region.region_code AS region, dim_region.region_name AS region_name, AVG(cases.actual_days) AS value FROM cases LEFT JOIN dim_region ON cases.region_code = dim_region.region_code WHERE cases.case_status = '已办结' AND cases.finish_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.finish_time < TIMESTAMP '2026-12-01 00:00:00' GROUP BY 1, 2 ORDER BY region ASC NULLS LAST, region_name ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q16",
+      "question": "今年各部门的超期率是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_overdue_rate",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "dept"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "this_year"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "口径陷阱：超期率（百分比）= 已办结中 is_overdue='是' 的占比，按 finish_time 归属今年；不是超期办件数（绝对件数）；按部门分组。",
+      "expected_answer": {
+        "columns": [
+          "dept",
+          "dept_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "dept": "BM01",
+            "dept_name": "市场准入科",
+            "value": 4.43
+          },
+          {
+            "dept": "BM02",
+            "dept_name": "项目服务科",
+            "value": 6.43
+          },
+          {
+            "dept": "BM03",
+            "dept_name": "社会事务科",
+            "value": 5.93
+          },
+          {
+            "dept": "BM04",
+            "dept_name": "规划建设科",
+            "value": 9.11
+          },
+          {
+            "dept": "BM05",
+            "dept_name": "交通城管科",
+            "value": 6.99
+          },
+          {
+            "dept": "BM06",
+            "dept_name": "农林水利科",
+            "value": 6.82
+          },
+          {
+            "dept": "BM07",
+            "dept_name": "文教卫生科",
+            "value": 5.92
+          },
+          {
+            "dept": "BM08",
+            "dept_name": "公共资源交易科",
+            "value": 3.88
+          },
+          {
+            "dept": "BM09",
+            "dept_name": "应急管理科",
+            "value": 8.47
+          },
+          {
+            "dept": "BM10",
+            "dept_name": "综合审批科",
+            "value": 3.42
+          }
+        ],
+        "row_count": 10
+      },
+      "expected_sql": "SELECT dim_department.dept_code AS dept, dim_department.dept_name AS dept_name, 100.0 * SUM(CASE WHEN cases.is_overdue = '是' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0) AS value FROM cases LEFT JOIN dim_department ON cases.dept_code = dim_department.dept_code WHERE cases.case_status = '已办结' AND cases.finish_time >= TIMESTAMP '2026-01-01 00:00:00' AND cases.finish_time < TIMESTAMP '2026-12-31 00:00:00' GROUP BY 1, 2 ORDER BY dept ASC NULLS LAST, dept_name ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q17",
+      "question": "上个月超期件数是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_overdue_count",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "别名同义：超期件数→超期办件数（m_overdue_count）。仅统计已办结且 is_overdue='是' 的办件，按 finish_time 归属上个月；单值。",
+      "expected_answer": {
+        "columns": [
+          "value"
+        ],
+        "rows": [
+          {
+            "value": 171
+          }
+        ],
+        "row_count": 1
+      },
+      "expected_sql": "SELECT SUM(CASE WHEN cases.is_overdue = '是' THEN 1 ELSE 0 END) AS value FROM cases WHERE cases.case_status = '已办结' AND cases.is_overdue = '是' AND cases.finish_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.finish_time < TIMESTAMP '2026-12-01 00:00:00' LIMIT 1001"
+    },
+    {
+      "id": "q18",
+      "question": "上个月按期办结率是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_on_time_rate",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "按期办结率 = 已办结办件中 is_overdue='否' 占比（%），按 finish_time 归属上个月；分母为全部已办结；单值。",
+      "expected_answer": {
+        "columns": [
+          "value"
+        ],
+        "rows": [
+          {
+            "value": 94.21
+          }
+        ],
+        "row_count": 1
+      },
+      "expected_sql": "SELECT 100.0 * SUM(CASE WHEN cases.is_overdue = '否' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0) AS value FROM cases WHERE cases.case_status = '已办结' AND cases.finish_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.finish_time < TIMESTAMP '2026-12-01 00:00:00' LIMIT 1001"
+    },
+    {
+      "id": "q19",
+      "question": "今年各区按时办结率是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_on_time_rate",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "region"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "this_year"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "别名同义：按时办结率→按期办结率（m_on_time_rate）；按区县分组；按 finish_time 归属今年。",
+      "expected_answer": {
+        "columns": [
+          "region",
+          "region_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "region": "QC01",
+            "region_name": "云河区",
+            "value": 94.97
+          },
+          {
+            "region": "QC02",
+            "region_name": "青禾区",
+            "value": 94.54
+          },
+          {
+            "region": "QC03",
+            "region_name": "星澜区",
+            "value": 93.98
+          },
+          {
+            "region": "QC04",
+            "region_name": "栖溪区",
+            "value": 94.32
+          },
+          {
+            "region": "QC05",
+            "region_name": "望川区",
+            "value": 94.07
+          },
+          {
+            "region": "QC06",
+            "region_name": "松泉区",
+            "value": 95.1
+          },
+          {
+            "region": "XQ01",
+            "region_name": "青岚县",
+            "value": 94.27
+          },
+          {
+            "region": "XQ02",
+            "region_name": "云岭县",
+            "value": 94.98
+          },
+          {
+            "region": null,
+            "region_name": null,
+            "value": 95.06
+          }
+        ],
+        "row_count": 9
+      },
+      "expected_sql": "SELECT dim_region.region_code AS region, dim_region.region_name AS region_name, 100.0 * SUM(CASE WHEN cases.is_overdue = '否' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0) AS value FROM cases LEFT JOIN dim_region ON cases.region_code = dim_region.region_code WHERE cases.case_status = '已办结' AND cases.finish_time >= TIMESTAMP '2026-01-01 00:00:00' AND cases.finish_time < TIMESTAMP '2026-12-31 00:00:00' GROUP BY 1, 2 ORDER BY region ASC NULLS LAST, region_name ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q20",
+      "question": "今年各区县的满意度平均分是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_avg_satisfaction",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "region"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "this_year"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "跨表维度陷阱：case_evals 无区县字段，必须 case_evals JOIN cases ON case_id 再 JOIN dim_region 取区县；时间按 case_evals.eval_time 归属今年；仅统计能关联到办件的有效评价；注意演示库评价表停更在 2026-11-15，今年仍有数据。",
+      "expected_answer": {
+        "columns": [
+          "region",
+          "region_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "region": "QC01",
+            "region_name": "云河区",
+            "value": 4.39
+          },
+          {
+            "region": "QC02",
+            "region_name": "青禾区",
+            "value": 4.33
+          },
+          {
+            "region": "QC03",
+            "region_name": "星澜区",
+            "value": 4.42
+          },
+          {
+            "region": "QC04",
+            "region_name": "栖溪区",
+            "value": 4.37
+          },
+          {
+            "region": "QC05",
+            "region_name": "望川区",
+            "value": 4.35
+          },
+          {
+            "region": "QC06",
+            "region_name": "松泉区",
+            "value": 4.42
+          },
+          {
+            "region": "XQ01",
+            "region_name": "青岚县",
+            "value": 4.37
+          },
+          {
+            "region": "XQ02",
+            "region_name": "云岭县",
+            "value": 4.3
+          },
+          {
+            "region": null,
+            "region_name": null,
+            "value": 4.36
+          }
+        ],
+        "row_count": 9
+      },
+      "expected_sql": "SELECT dim_region.region_code AS region, dim_region.region_name AS region_name, AVG(case_evals.satisfaction_score) AS value FROM case_evals INNER JOIN cases ON case_evals.case_id = cases.case_id LEFT JOIN dim_region ON cases.region_code = dim_region.region_code WHERE case_evals.eval_time >= TIMESTAMP '2026-01-01 00:00:00' AND case_evals.eval_time < TIMESTAMP '2026-12-31 00:00:00' GROUP BY 1, 2 ORDER BY region ASC NULLS LAST, region_name ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q21",
+      "question": "今年收费总额是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_fee_total",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "this_year"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "收费总额 = SUM(fee_amount)，按 accept_time 归属今年，固定过滤排除已撤销；口径说明：直接汇总落库值（演示库含负值脏数据，会原样计入）；单值（元）。",
+      "expected_answer": {
+        "columns": [
+          "value"
+        ],
+        "rows": [
+          {
+            "value": 86720.0
+          }
+        ],
+        "row_count": 1
+      },
+      "expected_sql": "SELECT SUM(cases.fee_amount) AS value FROM cases WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-01-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-31 00:00:00' LIMIT 1001"
+    },
+    {
+      "id": "q22",
+      "question": "上个月各部门的收费总额是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_fee_total",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "dept"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "按部门分组统计收费总额，按 accept_time 归属上个月，排除已撤销。",
+      "expected_answer": {
+        "columns": [
+          "dept",
+          "dept_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "dept": "BM01",
+            "dept_name": "市场准入科",
+            "value": 0.0
+          },
+          {
+            "dept": "BM02",
+            "dept_name": "项目服务科",
+            "value": 0.0
+          },
+          {
+            "dept": "BM03",
+            "dept_name": "社会事务科",
+            "value": 0.0
+          },
+          {
+            "dept": "BM04",
+            "dept_name": "规划建设科",
+            "value": 2460.0
+          },
+          {
+            "dept": "BM05",
+            "dept_name": "交通城管科",
+            "value": 2040.0
+          },
+          {
+            "dept": "BM06",
+            "dept_name": "农林水利科",
+            "value": 1970.0
+          },
+          {
+            "dept": "BM07",
+            "dept_name": "文教卫生科",
+            "value": 0.0
+          },
+          {
+            "dept": "BM08",
+            "dept_name": "公共资源交易科",
+            "value": 0.0
+          },
+          {
+            "dept": "BM09",
+            "dept_name": "应急管理科",
+            "value": 0.0
+          },
+          {
+            "dept": "BM10",
+            "dept_name": "综合审批科",
+            "value": 0.0
+          }
+        ],
+        "row_count": 10
+      },
+      "expected_sql": "SELECT dim_department.dept_code AS dept, dim_department.dept_name AS dept_name, SUM(cases.fee_amount) AS value FROM cases LEFT JOIN dim_department ON cases.dept_code = dim_department.dept_code WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-01 00:00:00' GROUP BY 1, 2 ORDER BY dept ASC NULLS LAST, dept_name ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q23",
+      "question": "今年各事项类型的满意率是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_good_rate",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "item_type"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "this_year"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "别名同义：满意率→m_good_rate（评分≥4 的占比，%）。跨表维度陷阱：case_evals→cases→dim_item.item_type；时间按 eval_time 归属今年。",
+      "expected_answer": {
+        "columns": [
+          "item_type",
+          "item_type_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "item_type": "公共服务",
+            "item_type_name": "公共服务",
+            "value": 83.06
+          },
+          {
+            "item_type": "其他行政权力",
+            "item_type_name": "其他行政权力",
+            "value": 82.2
+          },
+          {
+            "item_type": "行政确认",
+            "item_type_name": "行政确认",
+            "value": 84.23
+          },
+          {
+            "item_type": "行政许可",
+            "item_type_name": "行政许可",
+            "value": 84.56
+          }
+        ],
+        "row_count": 4
+      },
+      "expected_sql": "SELECT dim_item.item_type AS item_type, dim_item.item_type AS item_type_name, 100.0 * SUM(CASE WHEN case_evals.satisfaction_score >= 4 THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0) AS value FROM case_evals INNER JOIN cases ON case_evals.case_id = cases.case_id LEFT JOIN dim_item ON cases.item_code = dim_item.item_code WHERE case_evals.eval_time >= TIMESTAMP '2026-01-01 00:00:00' AND case_evals.eval_time < TIMESTAMP '2026-12-31 00:00:00' GROUP BY 1, 2 ORDER BY item_type ASC NULLS LAST, item_type_name ASC NULLS LAST LIMIT 1001"
+    },
+    {
+      "id": "q24",
+      "question": "上个月办理中件数是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_pending_count",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "别名同义：办理中件数→在办件数（m_pending_count）。固定过滤 case_status='办理中'，按 accept_time 归属上个月；陷阱：不是在办量以外的全部办件量，也不是办结量。",
+      "expected_answer": {
+        "columns": [
+          "value"
+        ],
+        "rows": [
+          {
+            "value": 254
+          }
+        ],
+        "row_count": 1
+      },
+      "expected_sql": "SELECT COUNT(*) AS value FROM cases WHERE cases.case_status = '办理中' AND cases.accept_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-01 00:00:00' LIMIT 1001"
+    },
+    {
+      "id": "q25",
+      "question": "上个月网上大厅渠道的办件量是多少？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [
+        {
+          "field": "channel",
+          "op": "eq",
+          "value": "网上大厅"
+        }
+      ],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "筛选渠道：apply_channel='网上大厅'，再加口径固定过滤（排除已撤销）；不分组；口径 m_case_volume；时间上个月。",
+      "expected_answer": {
+        "columns": [
+          "value"
+        ],
+        "rows": [
+          {
+            "value": 1208
+          }
+        ],
+        "row_count": 1
+      },
+      "expected_sql": "SELECT COUNT(*) AS value FROM cases WHERE cases.case_status <> '已撤销' AND cases.apply_channel = '网上大厅' AND cases.accept_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-01 00:00:00' LIMIT 1001"
+    },
+    {
+      "id": "q26",
+      "question": "上个月办件量最高的5个部门是哪些？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_case_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "dept"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": 5,
+      "expected_sort": "value_desc",
+      "expected_note": "Top N 排名：按部门分组、办件量降序取前 5（expected_limit=5, expected_sort=value_desc）；时间上个月按 accept_time。",
+      "expected_answer": {
+        "columns": [
+          "dept",
+          "dept_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "dept": "BM01",
+            "dept_name": "市场准入科",
+            "value": 1170
+          },
+          {
+            "dept": "BM10",
+            "dept_name": "综合审批科",
+            "value": 377
+          },
+          {
+            "dept": "BM07",
+            "dept_name": "文教卫生科",
+            "value": 330
+          },
+          {
+            "dept": "BM02",
+            "dept_name": "项目服务科",
+            "value": 248
+          },
+          {
+            "dept": "BM03",
+            "dept_name": "社会事务科",
+            "value": 239
+          }
+        ],
+        "row_count": 5
+      },
+      "expected_sql": "SELECT dim_department.dept_code AS dept, dim_department.dept_name AS dept_name, COUNT(*) AS value FROM cases LEFT JOIN dim_department ON cases.dept_code = dim_department.dept_code WHERE cases.case_status <> '已撤销' AND cases.accept_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.accept_time < TIMESTAMP '2026-12-01 00:00:00' GROUP BY 1, 2 ORDER BY value DESC NULLS LAST, dept ASC NULLS LAST, dept_name ASC NULLS LAST LIMIT 6"
+    },
+    {
+      "id": "q27",
+      "question": "上个月结件量最低的3个部门是哪些？",
+      "expected_behavior": "ask",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": "m_completed_volume",
+      "expected_candidates": [],
+      "expected_terms": [],
+      "expected_dimensions": [
+        "dept"
+      ],
+      "expected_filters": [],
+      "expected_time_range": {
+        "type": "last_month"
+      },
+      "expected_granularity": null,
+      "expected_limit": 3,
+      "expected_sort": "value_asc",
+      "expected_note": "最低排名 + 别名同义：结件量→办结量，按部门分组、按办结量升序取前 3（expected_limit=3, expected_sort=value_asc）；时间口径按 finish_time 归属上个月。",
+      "expected_answer": {
+        "columns": [
+          "dept",
+          "dept_name",
+          "value"
+        ],
+        "rows": [
+          {
+            "dept": "BM09",
+            "dept_name": "应急管理科",
+            "value": 96
+          },
+          {
+            "dept": "BM06",
+            "dept_name": "农林水利科",
+            "value": 166
+          },
+          {
+            "dept": "BM08",
+            "dept_name": "公共资源交易科",
+            "value": 181
+          }
+        ],
+        "row_count": 3
+      },
+      "expected_sql": "SELECT dim_department.dept_code AS dept, dim_department.dept_name AS dept_name, COUNT(*) AS value FROM cases LEFT JOIN dim_department ON cases.dept_code = dim_department.dept_code WHERE cases.case_status = '已办结' AND cases.finish_time >= TIMESTAMP '2026-11-01 00:00:00' AND cases.finish_time < TIMESTAMP '2026-12-01 00:00:00' GROUP BY 1, 2 ORDER BY value ASC NULLS LAST, dept ASC NULLS LAST, dept_name ASC NULLS LAST LIMIT 4"
+    },
+    {
+      "id": "q28",
+      "question": "上个月办了多少件？",
+      "expected_behavior": "clarify",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": null,
+      "expected_candidates": [
+        "m_case_volume",
+        "m_completed_volume"
+      ],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "歧义反问：问法未明确按受理时间（办件量/受理量，accept_time）还是按办结时间（办结量，finish_time）统计，且「办了多少件」同时对应两个口径；应返回 clarification 反问候选口径，不得猜测执行 SQL。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q29",
+      "question": "超期情况怎么样？",
+      "expected_behavior": "clarify",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": null,
+      "expected_candidates": [
+        "m_overdue_count",
+        "m_overdue_rate"
+      ],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "歧义反问：「超期情况」未说明要超期办件数（绝对量）还是超期率（占比），也可能指按期办结率；应反问候选口径，不猜。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q30",
+      "question": "各区的满意度怎么样？",
+      "expected_behavior": "clarify",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": null,
+      "expected_candidates": [
+        "m_avg_satisfaction",
+        "m_good_rate"
+      ],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "歧义反问：「满意度」可指满意度平均分（m_avg_satisfaction）或满意率（评分≥4 占比，m_good_rate），且缺少时间范围；应反问候选口径/时间范围，不猜。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q31",
+      "question": "今年办件质效怎么样？",
+      "expected_behavior": "clarify",
+      "expected_intent": "ask_metric",
+      "expected_metric_id": null,
+      "expected_candidates": [
+        "m_on_time_rate",
+        "m_avg_duration",
+        "m_overdue_rate",
+        "m_avg_satisfaction"
+      ],
+      "expected_terms": [],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "复合概念无法单口径回答：办件质效由按期办结率、平均办结时长、超期率、满意度平均分等共同刻画（见术语表 glossary），应说明其为复合概念并反问要看的候选口径，不得编造单一数值。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q32",
+      "question": "办件质效和部门绩效考核有什么区别？",
+      "expected_behavior": "explain",
+      "expected_intent": "explain_concept",
+      "expected_metric_id": null,
+      "expected_candidates": [],
+      "expected_terms": [
+        "办件质效",
+        "部门绩效考核"
+      ],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "两两对比问法（演示主问题）。需分别解释两个术语并说明关系：办件质效关注办件办理结果（按期办结率/平均办结时长/超期率/满意度平均分等），部门绩效考核是包含办件质效、工作量、改革创新、作风纪律等多维度的考核体系，办件质效只是其中一部分，不能等同；应引用相关口径。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q33",
+      "question": "办件质效和绩效考核是一回事吗？",
+      "expected_behavior": "explain",
+      "expected_intent": "explain_concept",
+      "expected_metric_id": null,
+      "expected_candidates": [],
+      "expected_terms": [
+        "办件质效",
+        "部门绩效考核"
+      ],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "对比问法变体（口语「绩效考核」）：回答应为「不是一回事」，并说明区别与包含关系，引用口径定义。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q34",
+      "question": "受理量和办结量有什么区别？",
+      "expected_behavior": "explain",
+      "expected_intent": "explain_concept",
+      "expected_metric_id": null,
+      "expected_candidates": [],
+      "expected_terms": [
+        "受理量",
+        "办结量"
+      ],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "对比问法：核心区别是时间口径与过滤——受理量/办件量按 accept_time 且排除已撤销；办结量按 finish_time 且只计已办结。应引用口径卡片 m_case_volume 与 m_completed_volume 的版本与定义。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q35",
+      "question": "按期办结率和超期率有什么区别？",
+      "expected_behavior": "explain",
+      "expected_intent": "explain_concept",
+      "expected_metric_id": null,
+      "expected_candidates": [],
+      "expected_terms": [
+        "按期办结率",
+        "超期率"
+      ],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "对比问法：两者分母相同（已办结办件、按 finish_time），分子分别为 is_overdue='否' 与 '是'，互补、之和约 100%；不要把超期率与超期办件数混淆；引用 m_on_time_rate 与 m_overdue_rate。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q36",
+      "question": "法定时限和承诺时限有什么区别？",
+      "expected_behavior": "explain",
+      "expected_intent": "explain_concept",
+      "expected_metric_id": null,
+      "expected_candidates": [],
+      "expected_terms": [
+        "法定时限",
+        "承诺时限"
+      ],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "对比问法：法定时限（dim_item.legal_days）是法规底线；承诺时限（promised_days）是对外承诺、通常 ≤ 法定时限，也是判定超期（is_overdue）的依据。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q37",
+      "question": "什么是网办率？",
+      "expected_behavior": "explain",
+      "expected_intent": "explain_concept",
+      "expected_metric_id": null,
+      "expected_candidates": [],
+      "expected_terms": [
+        "网办率"
+      ],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "概念定义：网办率 = 线上渠道（网上大厅/APP/自助终端）受理件数 ÷ 全部受理件数（排除已撤销）×100%，按 accept_time 归属；应引用口径 m_online_rate 的定义与固定过滤。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q38",
+      "question": "12345 热线工单算不算办件量？",
+      "expected_behavior": "explain",
+      "expected_intent": "explain_concept",
+      "expected_metric_id": null,
+      "expected_candidates": [],
+      "expected_terms": [
+        "12345 热线工单",
+        "办件量"
+      ],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "概念辨析：不算。12345 政务服务便民热线工单是群众诉求工单，与政务服务事项办件不是同一类业务，不计入办件量/办结量，演示库也不包含热线工单数据；引用术语与 m_case_volume 口径。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q39",
+      "question": "什么是超期办件？",
+      "expected_behavior": "explain",
+      "expected_intent": "explain_concept",
+      "expected_metric_id": null,
+      "expected_candidates": [],
+      "expected_terms": [
+        "超期办件",
+        "承诺时限"
+      ],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "概念定义：已办结且实际办结天数超过承诺时限（is_overdue='是'）的办件；仅已办结才判定超期，「办理中」不进入超期统计；按 finish_time 归属；引用 m_overdue_count / m_overdue_rate。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q40",
+      "question": "办结时长是怎么算的？",
+      "expected_behavior": "explain",
+      "expected_intent": "explain_concept",
+      "expected_metric_id": null,
+      "expected_candidates": [],
+      "expected_terms": [
+        "办结时长",
+        "承诺时限"
+      ],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "概念解释：办结时长=actual_days，仅已办结办件有值（受理到办结实际天数）；平均办结时长=已办结件 actual_days 均值（m_avg_duration，按 finish_time）；与承诺时限比较得到 is_overdue。",
+      "expected_answer": null,
+      "expected_sql": null
+    },
+    {
+      "id": "q41",
+      "question": "部门绩效考核包含哪些方面？",
+      "expected_behavior": "explain",
+      "expected_intent": "explain_concept",
+      "expected_metric_id": null,
+      "expected_candidates": [],
+      "expected_terms": [
+        "部门绩效考核",
+        "办件质效"
+      ],
+      "expected_dimensions": [],
+      "expected_filters": [],
+      "expected_time_range": null,
+      "expected_granularity": null,
+      "expected_limit": null,
+      "expected_sort": null,
+      "expected_note": "概念解释：部门绩效考核是包含办件质效（按期办结率/平均办结时长/超期率/满意度）、工作量（办件量）、改革创新、作风纪律等多维度的综合考核；办件质效只是组成部分，不可等同于绩效考核。",
+      "expected_answer": null,
+      "expected_sql": null
+    }
+  ]
+}

@@ -1,0 +1,1544 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-30T10:30:34",
+  "as_of_date": "2026-12-30",
+  "seed": 42,
+  "disclaimer": "本演示库全部为合成数据：区县、部门、事项、办件、环节与评价记录均为程序虚构生成，不包含任何真实单位名称、个人姓名、证件号、手机号或真实业务数据。",
+  "summary": {
+    "fault_count": 18,
+    "by_rule_type": {
+      "cross_table_consistency": 3,
+      "enum_domain": 3,
+      "freshness": 1,
+      "null_rate": 3,
+      "row_volume": 1,
+      "uniqueness": 2,
+      "value_range": 5
+    },
+    "default_rules_total": 25,
+    "triggered_issue_count": 18,
+    "triggered_rule_ids": [
+      "hr_null_cases_region_code",
+      "hr_null_case_steps_operator_id",
+      "hr_null_case_evals_comment_tag",
+      "hr_uniq_cases_case_id",
+      "hr_uniq_case_steps_case_step",
+      "hr_enum_cases_apply_channel",
+      "hr_enum_cases_case_status",
+      "hr_enum_case_evals_comment_tag",
+      "hr_range_cases_fee_amount_min",
+      "hr_range_cases_actual_days",
+      "hr_range_case_evals_score",
+      "hr_range_cases_promise_days",
+      "hr_range_cases_time_order",
+      "hr_fresh_case_evals_eval_time",
+      "hr_volume_cases_accept_time",
+      "hr_cross_case_steps_orphan",
+      "hr_cross_case_evals_orphan",
+      "hr_cross_cases_steps_completed"
+    ],
+    "passed_rule_ids": [
+      "hr_null_cases_dept_code",
+      "hr_uniq_case_evals_eval_id",
+      "hr_uniq_case_evals_case_id",
+      "hr_enum_cases_applicant_type",
+      "hr_enum_case_evals_eval_channel",
+      "hr_fresh_cases_accept_time",
+      "hr_fresh_case_steps_step_start_time"
+    ],
+    "false_positive_rule_ids": [],
+    "note": "所有 expected_evidence 均由生成后对 DuckDB 实际执行默认规则得出（实测值），非手工填写。"
+  },
+  "faults": [
+    {
+      "id": "F01",
+      "rule_type": "uniqueness",
+      "table": "cases",
+      "column": "case_id",
+      "key_columns": [
+        "case_id"
+      ],
+      "severity": "high",
+      "description": "cases.case_id 存在重复记录：复制 12 条已办结办件（12 个重复键，多出 12 行），用于触发主键唯一性检查。",
+      "expected_rule_id": "hr_uniq_cases_case_id",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的重复多余行数（sum(count-1)），实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "key_columns": [
+          "case_id"
+        ],
+        "duplicate_key_groups": 12,
+        "duplicate_extra_rows": 12,
+        "threshold": 0,
+        "sample_keys": [
+          [
+            "BJ202611001707"
+          ],
+          [
+            "BJ202611002269"
+          ],
+          [
+            "BJ202611002781"
+          ],
+          [
+            "BJ202611002794"
+          ],
+          [
+            "BJ202612000025"
+          ],
+          [
+            "BJ202612000231"
+          ],
+          [
+            "BJ202612000338"
+          ],
+          [
+            "BJ202612000620"
+          ],
+          [
+            "BJ202612001404"
+          ],
+          [
+            "BJ202612002198"
+          ]
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F02",
+      "rule_type": "uniqueness",
+      "table": "case_steps",
+      "column": null,
+      "key_columns": [
+        "case_id",
+        "step_no"
+      ],
+      "severity": "high",
+      "description": "case_steps 组合键 (case_id, step_no) 重复 8 组：复制 8 条受理/审核环节行（新 step_id），每组的组合键重复多出 1 行。",
+      "expected_rule_id": "hr_uniq_case_steps_case_step",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的重复多余行数（sum(count-1)），实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "key_columns": [
+          "case_id",
+          "step_no"
+        ],
+        "duplicate_key_groups": 8,
+        "duplicate_extra_rows": 8,
+        "threshold": 0,
+        "sample_keys": [
+          [
+            "BJ202501000297",
+            1
+          ],
+          [
+            "BJ202505000974",
+            1
+          ],
+          [
+            "BJ202507002904",
+            1
+          ],
+          [
+            "BJ202509001856",
+            1
+          ],
+          [
+            "BJ202510000053",
+            1
+          ],
+          [
+            "BJ202601002197",
+            2
+          ],
+          [
+            "BJ202603002342",
+            1
+          ],
+          [
+            "BJ202604002403",
+            1
+          ]
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F03",
+      "rule_type": "null_rate",
+      "table": "cases",
+      "column": "region_code",
+      "key_columns": null,
+      "severity": "high",
+      "description": "cases.region_code 空值率约 8%（按最终 cases 总行数取整 6400 行置 NULL），超过默认阈值 5%。",
+      "expected_rule_id": "hr_null_cases_region_code",
+      "default_threshold": 0.05,
+      "threshold_semantics": "允许的最大空值率（0~1），实际空值率 > threshold 触发，默认 0.05",
+      "expected_evidence": {
+        "total_rows": 80002,
+        "null_rows": 6400,
+        "null_rate": 0.079998,
+        "threshold": 0.05,
+        "sample_rows": [
+          {
+            "case_id": "BJ202412000013",
+            "item_code": "SX0020",
+            "dept_code": "BM02",
+            "region_code": null,
+            "apply_channel": "窗口",
+            "applicant_type": "法人",
+            "accept_time": "2024-12-01T10:31:54",
+            "finish_time": "2024-12-02T10:31:54",
+            "case_status": "已办结",
+            "actual_days": 1,
+            "promise_days": 7,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0037"
+          },
+          {
+            "case_id": "BJ202412000024",
+            "item_code": "SX0071",
+            "dept_code": "BM10",
+            "region_code": null,
+            "apply_channel": "APP",
+            "applicant_type": "自然人",
+            "accept_time": "2024-12-01T11:37:44",
+            "finish_time": "2024-12-10T11:37:44",
+            "case_status": "已办结",
+            "actual_days": 9,
+            "promise_days": 10,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0055"
+          },
+          {
+            "case_id": "BJ202412000027",
+            "item_code": "SX0004",
+            "dept_code": "BM01",
+            "region_code": null,
+            "apply_channel": "窗口",
+            "applicant_type": "自然人",
+            "accept_time": "2024-12-01T12:10:49",
+            "finish_time": "2024-12-03T12:10:49",
+            "case_status": "已办结",
+            "actual_days": 2,
+            "promise_days": 3,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0016"
+          },
+          {
+            "case_id": "BJ202412000029",
+            "item_code": "SX0002",
+            "dept_code": "BM01",
+            "region_code": null,
+            "apply_channel": "APP",
+            "applicant_type": "法人",
+            "accept_time": "2024-12-01T12:38:34",
+            "finish_time": "2024-12-02T12:38:34",
+            "case_status": "已办结",
+            "actual_days": 1,
+            "promise_days": 1,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0082"
+          },
+          {
+            "case_id": "BJ202412000045",
+            "item_code": "SX0003",
+            "dept_code": "BM01",
+            "region_code": null,
+            "apply_channel": "窗口",
+            "applicant_type": "自然人",
+            "accept_time": "2024-12-01T14:38:27",
+            "finish_time": "2024-12-02T14:38:27",
+            "case_status": "已办结",
+            "actual_days": 1,
+            "promise_days": 1,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0050"
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F04",
+      "rule_type": "null_rate",
+      "table": "case_steps",
+      "column": "operator_id",
+      "key_columns": null,
+      "severity": "medium",
+      "description": "case_steps.operator_id 空值率约 9%（按最终 case_steps 总行数取整置 NULL），超过默认阈值 5%。",
+      "expected_rule_id": "hr_null_case_steps_operator_id",
+      "default_threshold": 0.05,
+      "threshold_semantics": "允许的最大空值率（0~1），实际空值率 > threshold 触发，默认 0.05",
+      "expected_evidence": {
+        "total_rows": 161561,
+        "null_rows": 14540,
+        "null_rate": 0.089997,
+        "threshold": 0.05,
+        "sample_rows": [
+          {
+            "step_id": "BZ0000013",
+            "case_id": "BJ202412000007",
+            "step_no": 1,
+            "step_name": "受理",
+            "step_start_time": "2024-12-01T09:51:54",
+            "step_end_time": "2024-12-01T09:57:54",
+            "operator_id": null
+          },
+          {
+            "step_id": "BZ0000031",
+            "case_id": "BJ202412000015",
+            "step_no": 2,
+            "step_name": "办结",
+            "step_start_time": "2024-12-04T10:08:58",
+            "step_end_time": "2024-12-04T10:48:58",
+            "operator_id": null
+          },
+          {
+            "step_id": "BZ0000040",
+            "case_id": "BJ202412000019",
+            "step_no": 2,
+            "step_name": "办结",
+            "step_start_time": "2024-12-02T10:14:57",
+            "step_end_time": "2024-12-02T11:08:57",
+            "operator_id": null
+          },
+          {
+            "step_id": "BZ0000049",
+            "case_id": "BJ202412000024",
+            "step_no": 2,
+            "step_name": "办结",
+            "step_start_time": "2024-12-10T10:48:44",
+            "step_end_time": "2024-12-10T11:37:44",
+            "operator_id": null
+          },
+          {
+            "step_id": "BZ0000055",
+            "case_id": "BJ202412000027",
+            "step_no": 2,
+            "step_name": "办结",
+            "step_start_time": "2024-12-03T10:20:49",
+            "step_end_time": "2024-12-03T12:10:49",
+            "operator_id": null
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F05",
+      "rule_type": "null_rate",
+      "table": "case_evals",
+      "column": "comment_tag",
+      "key_columns": null,
+      "severity": "low",
+      "description": "case_evals.comment_tag 空值率约 6.5%（正常评价行中置 NULL），超过默认阈值 5%。",
+      "expected_rule_id": "hr_null_case_evals_comment_tag",
+      "default_threshold": 0.05,
+      "threshold_semantics": "允许的最大空值率（0~1），实际空值率 > threshold 触发，默认 0.05",
+      "expected_evidence": {
+        "total_rows": 30018,
+        "null_rows": 1951,
+        "null_rate": 0.064994,
+        "threshold": 0.05,
+        "sample_rows": [
+          {
+            "eval_id": "EV000006",
+            "case_id": "BJ202412000016",
+            "eval_time": "2024-12-07T04:24:36",
+            "satisfaction_score": 3,
+            "eval_channel": "短信",
+            "comment_tag": null
+          },
+          {
+            "eval_id": "EV000013",
+            "case_id": "BJ202412000026",
+            "eval_time": "2024-12-12T06:05:01",
+            "satisfaction_score": 5,
+            "eval_channel": "网上大厅",
+            "comment_tag": null
+          },
+          {
+            "eval_id": "EV000017",
+            "case_id": "BJ202412000037",
+            "eval_time": "2024-12-05T15:39:57",
+            "satisfaction_score": 5,
+            "eval_channel": "APP",
+            "comment_tag": null
+          },
+          {
+            "eval_id": "EV000049",
+            "case_id": "BJ202412000143",
+            "eval_time": "2024-12-07T01:51:48",
+            "satisfaction_score": 5,
+            "eval_channel": "网上大厅",
+            "comment_tag": null
+          },
+          {
+            "eval_id": "EV000052",
+            "case_id": "BJ202412000149",
+            "eval_time": "2024-12-16T03:10:02",
+            "satisfaction_score": 5,
+            "eval_channel": "短信",
+            "comment_tag": null
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F06",
+      "rule_type": "enum_domain",
+      "table": "cases",
+      "column": "apply_channel",
+      "key_columns": null,
+      "severity": "high",
+      "description": "cases.apply_channel 出现未登记值：20 行「网上」+ 15 行「APP端」，合计 35 行（登记值域：窗口/网上大厅/APP/自助终端）。",
+      "expected_rule_id": "hr_enum_cases_apply_channel",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的未登记枚举行数，实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "allowed_values": [
+          "窗口",
+          "网上大厅",
+          "APP",
+          "自助终端"
+        ],
+        "total_rows": 80002,
+        "invalid_rows": 35,
+        "invalid_rate": 0.000437,
+        "threshold": 0,
+        "invalid_values": [
+          {
+            "value": "网上",
+            "count": 20
+          },
+          {
+            "value": "APP端",
+            "count": 15
+          }
+        ],
+        "sample_rows": [
+          {
+            "case_id": "BJ202412000132",
+            "item_code": "SX0072",
+            "dept_code": "BM10",
+            "region_code": "QC03",
+            "apply_channel": "APP端",
+            "applicant_type": "自然人",
+            "accept_time": "2024-12-02T14:09:11",
+            "finish_time": "2024-12-05T14:09:11",
+            "case_status": "已办结",
+            "actual_days": 3,
+            "promise_days": 5,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0059"
+          },
+          {
+            "case_id": "BJ202501000215",
+            "item_code": "SX0061",
+            "dept_code": "BM08",
+            "region_code": "QC03",
+            "apply_channel": "APP端",
+            "applicant_type": "自然人",
+            "accept_time": "2025-01-03T09:35:02",
+            "finish_time": "2025-01-04T09:35:02",
+            "case_status": "已办结",
+            "actual_days": 1,
+            "promise_days": 1,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0106"
+          },
+          {
+            "case_id": "BJ202502001249",
+            "item_code": "SX0001",
+            "dept_code": "BM01",
+            "region_code": "QC01",
+            "apply_channel": "APP端",
+            "applicant_type": "自然人",
+            "accept_time": "2025-02-16T10:41:21",
+            "finish_time": "2025-02-17T10:41:21",
+            "case_status": "已办结",
+            "actual_days": 1,
+            "promise_days": 1,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0092"
+          },
+          {
+            "case_id": "BJ202503001129",
+            "item_code": "SX0053",
+            "dept_code": "BM07",
+            "region_code": "QC04",
+            "apply_channel": "APP端",
+            "applicant_type": "法人",
+            "accept_time": "2025-03-11T15:57:46",
+            "finish_time": "2025-03-17T15:57:46",
+            "case_status": "已办结",
+            "actual_days": 6,
+            "promise_days": 15,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0044"
+          },
+          {
+            "case_id": "BJ202507000145",
+            "item_code": "SX0060",
+            "dept_code": "BM07",
+            "region_code": "XQ01",
+            "apply_channel": "APP端",
+            "applicant_type": "自然人",
+            "accept_time": "2025-07-02T09:46:52",
+            "finish_time": null,
+            "case_status": "办理中",
+            "actual_days": null,
+            "promise_days": 10,
+            "is_overdue": null,
+            "fee_amount": 0.0,
+            "handler_id": "GW0092"
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F07",
+      "rule_type": "enum_domain",
+      "table": "cases",
+      "column": "case_status",
+      "key_columns": null,
+      "severity": "high",
+      "description": "cases.case_status 出现未登记值「已完成」14 行（登记值域：已办结/办理中/已退回/已撤销）；同步移除其「办结」环节，避免干扰跨表汇总检查。",
+      "expected_rule_id": "hr_enum_cases_case_status",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的未登记枚举行数，实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "allowed_values": [
+          "已办结",
+          "办理中",
+          "已退回",
+          "已撤销"
+        ],
+        "total_rows": 80002,
+        "invalid_rows": 14,
+        "invalid_rate": 0.000175,
+        "threshold": 0,
+        "invalid_values": [
+          {
+            "value": "已完成",
+            "count": 14
+          }
+        ],
+        "sample_rows": [
+          {
+            "case_id": "BJ202501000440",
+            "item_code": "SX0005",
+            "dept_code": "BM01",
+            "region_code": null,
+            "apply_channel": "窗口",
+            "applicant_type": "自然人",
+            "accept_time": "2025-01-06T08:49:39",
+            "finish_time": "2025-01-07T08:49:39",
+            "case_status": "已完成",
+            "actual_days": 1,
+            "promise_days": 2,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0044"
+          },
+          {
+            "case_id": "BJ202501000748",
+            "item_code": "SX0007",
+            "dept_code": "BM01",
+            "region_code": "QC02",
+            "apply_channel": "窗口",
+            "applicant_type": "自然人",
+            "accept_time": "2025-01-08T16:40:10",
+            "finish_time": "2025-01-13T16:40:10",
+            "case_status": "已完成",
+            "actual_days": 5,
+            "promise_days": 5,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0110"
+          },
+          {
+            "case_id": "BJ202502000889",
+            "item_code": "SX0018",
+            "dept_code": "BM02",
+            "region_code": "XQ02",
+            "apply_channel": "窗口",
+            "applicant_type": "法人",
+            "accept_time": "2025-02-11T17:45:00",
+            "finish_time": "2025-02-20T17:45:00",
+            "case_status": "已完成",
+            "actual_days": 9,
+            "promise_days": 10,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0077"
+          },
+          {
+            "case_id": "BJ202502001157",
+            "item_code": "SX0013",
+            "dept_code": "BM02",
+            "region_code": "XQ02",
+            "apply_channel": "窗口",
+            "applicant_type": "自然人",
+            "accept_time": "2025-02-14T16:06:18",
+            "finish_time": "2025-02-15T16:06:18",
+            "case_status": "已完成",
+            "actual_days": 1,
+            "promise_days": 3,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0002"
+          },
+          {
+            "case_id": "BJ202506000341",
+            "item_code": "SX0028",
+            "dept_code": "BM03",
+            "region_code": "QC05",
+            "apply_channel": "窗口",
+            "applicant_type": "自然人",
+            "accept_time": "2025-06-04T10:09:55",
+            "finish_time": "2025-06-06T10:09:55",
+            "case_status": "已完成",
+            "actual_days": 2,
+            "promise_days": 10,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0048"
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F08",
+      "rule_type": "enum_domain",
+      "table": "case_evals",
+      "column": "comment_tag",
+      "key_columns": null,
+      "severity": "medium",
+      "description": "case_evals.comment_tag 出现未登记值「较满意」18 行（登记值域：非常满意/满意/基本满意/不满意）。",
+      "expected_rule_id": "hr_enum_case_evals_comment_tag",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的未登记枚举行数，实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "allowed_values": [
+          "非常满意",
+          "满意",
+          "基本满意",
+          "不满意"
+        ],
+        "total_rows": 30018,
+        "invalid_rows": 18,
+        "invalid_rate": 0.0006,
+        "threshold": 0,
+        "invalid_values": [
+          {
+            "value": "较满意",
+            "count": 18
+          }
+        ],
+        "sample_rows": [
+          {
+            "eval_id": "EV000579",
+            "case_id": "BJ202412001543",
+            "eval_time": "2024-12-19T18:38:48",
+            "satisfaction_score": 5,
+            "eval_channel": "短信",
+            "comment_tag": "较满意"
+          },
+          {
+            "eval_id": "EV000689",
+            "case_id": "BJ202412001824",
+            "eval_time": "2024-12-28T23:46:37",
+            "satisfaction_score": 5,
+            "eval_channel": "短信",
+            "comment_tag": "较满意"
+          },
+          {
+            "eval_id": "EV000821",
+            "case_id": "BJ202412002160",
+            "eval_time": "2024-12-28T12:03:47",
+            "satisfaction_score": 1,
+            "eval_channel": "短信",
+            "comment_tag": "较满意"
+          },
+          {
+            "eval_id": "EV002803",
+            "case_id": "BJ202502001157",
+            "eval_time": "2025-02-17T11:17:44",
+            "satisfaction_score": 5,
+            "eval_channel": "短信",
+            "comment_tag": "较满意"
+          },
+          {
+            "eval_id": "EV005162",
+            "case_id": "BJ202504001424",
+            "eval_time": "2025-04-21T09:10:01",
+            "satisfaction_score": 5,
+            "eval_channel": "APP",
+            "comment_tag": "较满意"
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F09",
+      "rule_type": "value_range",
+      "table": "cases",
+      "column": "fee_amount",
+      "key_columns": null,
+      "severity": "high",
+      "description": "cases.fee_amount 出现负值 7 行（-50/-80/-100/-120/-200/-300/-500），违反非负约束。",
+      "expected_rule_id": "hr_range_cases_fee_amount_min",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的越界/违规行数，实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "conditions": {
+          "min": 0
+        },
+        "total_rows": 80002,
+        "violating_rows": 7,
+        "violating_rate": 8.7e-05,
+        "threshold": 0,
+        "column_min": -500.0,
+        "column_max": 100.0,
+        "sample_rows": [
+          {
+            "case_id": "BJ202501000222",
+            "item_code": "SX0048",
+            "dept_code": "BM06",
+            "region_code": "QC03",
+            "apply_channel": "网上大厅",
+            "applicant_type": "法人",
+            "accept_time": "2025-01-03T10:03:24",
+            "finish_time": "2025-01-16T10:03:24",
+            "case_status": "已办结",
+            "actual_days": 13,
+            "promise_days": 15,
+            "is_overdue": "否",
+            "fee_amount": -50.0,
+            "handler_id": "GW0014"
+          },
+          {
+            "case_id": "BJ202504001134",
+            "item_code": "SX0066",
+            "dept_code": "BM09",
+            "region_code": "QC05",
+            "apply_channel": "窗口",
+            "applicant_type": "法人",
+            "accept_time": "2025-04-11T11:24:28",
+            "finish_time": "2025-04-14T11:24:28",
+            "case_status": "已办结",
+            "actual_days": 3,
+            "promise_days": 15,
+            "is_overdue": "否",
+            "fee_amount": -300.0,
+            "handler_id": "GW0069"
+          },
+          {
+            "case_id": "BJ202507001761",
+            "item_code": "SX0054",
+            "dept_code": "BM07",
+            "region_code": "QC06",
+            "apply_channel": "窗口",
+            "applicant_type": "自然人",
+            "accept_time": "2025-07-16T15:55:44",
+            "finish_time": "2025-07-19T15:55:44",
+            "case_status": "已办结",
+            "actual_days": 3,
+            "promise_days": 7,
+            "is_overdue": "否",
+            "fee_amount": -500.0,
+            "handler_id": "GW0008"
+          },
+          {
+            "case_id": "BJ202601001208",
+            "item_code": "SX0022",
+            "dept_code": "BM03",
+            "region_code": "QC02",
+            "apply_channel": "窗口",
+            "applicant_type": "自然人",
+            "accept_time": "2026-01-13T13:56:04",
+            "finish_time": "2026-01-18T13:56:04",
+            "case_status": "已办结",
+            "actual_days": 5,
+            "promise_days": 10,
+            "is_overdue": "否",
+            "fee_amount": -80.0,
+            "handler_id": "GW0096"
+          },
+          {
+            "case_id": "BJ202604001156",
+            "item_code": "SX0058",
+            "dept_code": "BM07",
+            "region_code": "QC04",
+            "apply_channel": "网上大厅",
+            "applicant_type": "自然人",
+            "accept_time": "2026-04-11T10:33:45",
+            "finish_time": "2026-04-19T10:33:45",
+            "case_status": "已办结",
+            "actual_days": 8,
+            "promise_days": 10,
+            "is_overdue": "否",
+            "fee_amount": -120.0,
+            "handler_id": "GW0079"
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F10",
+      "rule_type": "value_range",
+      "table": "cases",
+      "column": "actual_days",
+      "key_columns": null,
+      "severity": "high",
+      "description": "cases.actual_days 异常大值 10 行：5 行置 999，5 行置 promise_days*4+1（超过承诺时限 3 倍）。",
+      "expected_rule_id": "hr_range_cases_actual_days",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的越界/违规行数，实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "conditions": {
+          "min": 0,
+          "max_ratio_column": "promise_days",
+          "max_ratio": 3
+        },
+        "total_rows": 80002,
+        "violating_rows": 10,
+        "violating_rate": 0.000125,
+        "threshold": 0,
+        "column_min": 0,
+        "column_max": 999,
+        "sample_rows": [
+          {
+            "case_id": "BJ202505000735",
+            "item_code": "SX0054",
+            "dept_code": "BM07",
+            "region_code": "QC04",
+            "apply_channel": "网上大厅",
+            "applicant_type": "自然人",
+            "accept_time": "2025-05-07T15:32:42",
+            "finish_time": "2025-05-10T15:32:42",
+            "case_status": "已办结",
+            "actual_days": 29,
+            "promise_days": 7,
+            "is_overdue": "是",
+            "fee_amount": 0.0,
+            "handler_id": "GW0045"
+          },
+          {
+            "case_id": "BJ202506002922",
+            "item_code": "SX0072",
+            "dept_code": "BM10",
+            "region_code": "QC02",
+            "apply_channel": "窗口",
+            "applicant_type": "自然人",
+            "accept_time": "2025-06-26T15:51:15",
+            "finish_time": "2025-06-30T15:51:15",
+            "case_status": "已办结",
+            "actual_days": 21,
+            "promise_days": 5,
+            "is_overdue": "是",
+            "fee_amount": 0.0,
+            "handler_id": "GW0091"
+          },
+          {
+            "case_id": "BJ202509001946",
+            "item_code": "SX0043",
+            "dept_code": "BM05",
+            "region_code": "XQ02",
+            "apply_channel": "窗口",
+            "applicant_type": "法人",
+            "accept_time": "2025-09-18T11:30:03",
+            "finish_time": "2025-09-24T11:30:03",
+            "case_status": "已办结",
+            "actual_days": 13,
+            "promise_days": 3,
+            "is_overdue": "是",
+            "fee_amount": 0.0,
+            "handler_id": "GW0087"
+          },
+          {
+            "case_id": "BJ202509002286",
+            "item_code": "SX0030",
+            "dept_code": "BM03",
+            "region_code": "XQ02",
+            "apply_channel": "自助终端",
+            "applicant_type": "自然人",
+            "accept_time": "2025-09-21T15:24:22",
+            "finish_time": "2025-10-02T15:24:22",
+            "case_status": "已办结",
+            "actual_days": 61,
+            "promise_days": 15,
+            "is_overdue": "是",
+            "fee_amount": 0.0,
+            "handler_id": "GW0024"
+          },
+          {
+            "case_id": "BJ202510000264",
+            "item_code": "SX0012",
+            "dept_code": "BM01",
+            "region_code": "QC01",
+            "apply_channel": "网上大厅",
+            "applicant_type": "自然人",
+            "accept_time": "2025-10-03T11:01:13",
+            "finish_time": "2025-10-04T11:01:13",
+            "case_status": "已办结",
+            "actual_days": 999,
+            "promise_days": 1,
+            "is_overdue": "是",
+            "fee_amount": 0.0,
+            "handler_id": "GW0036"
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F11",
+      "rule_type": "value_range",
+      "table": "case_evals",
+      "column": "satisfaction_score",
+      "key_columns": null,
+      "severity": "medium",
+      "description": "case_evals.satisfaction_score 出现越界值 5 行：2 行 0、3 行 6（合法范围 1~5）。",
+      "expected_rule_id": "hr_range_case_evals_score",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的越界/违规行数，实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "conditions": {
+          "min": 1,
+          "max": 5
+        },
+        "total_rows": 30018,
+        "violating_rows": 5,
+        "violating_rate": 0.000167,
+        "threshold": 0,
+        "column_min": 0,
+        "column_max": 6,
+        "sample_rows": [
+          {
+            "eval_id": "EV001212",
+            "case_id": "BJ202412003145",
+            "eval_time": "2025-01-06T13:24:03",
+            "satisfaction_score": 6,
+            "eval_channel": "短信",
+            "comment_tag": "基本满意"
+          },
+          {
+            "eval_id": "EV001997",
+            "case_id": "BJ202501001881",
+            "eval_time": "2025-01-29T01:15:22",
+            "satisfaction_score": 0,
+            "eval_channel": "APP",
+            "comment_tag": "非常满意"
+          },
+          {
+            "eval_id": "EV010681",
+            "case_id": "BJ202508001793",
+            "eval_time": "2025-08-23T19:42:21",
+            "satisfaction_score": 6,
+            "eval_channel": "窗口评价器",
+            "comment_tag": "基本满意"
+          },
+          {
+            "eval_id": "EV022770",
+            "case_id": "BJ202605002861",
+            "eval_time": "2026-05-28T06:24:05",
+            "satisfaction_score": 0,
+            "eval_channel": "APP",
+            "comment_tag": "非常满意"
+          },
+          {
+            "eval_id": "EV029685",
+            "case_id": "BJ202611000493",
+            "eval_time": "2026-11-08T19:00:29",
+            "satisfaction_score": 6,
+            "eval_channel": "短信",
+            "comment_tag": "非常满意"
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F12",
+      "rule_type": "value_range",
+      "table": "cases",
+      "column": "promise_days",
+      "key_columns": null,
+      "severity": "high",
+      "description": "cases.promise_days 出现 0/负值 4 行（2 行 0、1 行 -1、1 行 -2，选在「办理中」办件）。",
+      "expected_rule_id": "hr_range_cases_promise_days",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的越界/违规行数，实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "conditions": {
+          "min": 1,
+          "max": 60
+        },
+        "total_rows": 80002,
+        "violating_rows": 4,
+        "violating_rate": 5e-05,
+        "threshold": 0,
+        "column_min": -2,
+        "column_max": 15,
+        "sample_rows": [
+          {
+            "case_id": "BJ202412002648",
+            "item_code": "SX0001",
+            "dept_code": "BM01",
+            "region_code": "QC05",
+            "apply_channel": "窗口",
+            "applicant_type": "法人",
+            "accept_time": "2024-12-26T09:27:18",
+            "finish_time": null,
+            "case_status": "办理中",
+            "actual_days": null,
+            "promise_days": 0,
+            "is_overdue": null,
+            "fee_amount": 0.0,
+            "handler_id": "GW0026"
+          },
+          {
+            "case_id": "BJ202502001385",
+            "item_code": "SX0042",
+            "dept_code": "BM05",
+            "region_code": "QC04",
+            "apply_channel": "APP",
+            "applicant_type": "法人",
+            "accept_time": "2025-02-18T09:34:07",
+            "finish_time": null,
+            "case_status": "办理中",
+            "actual_days": null,
+            "promise_days": -1,
+            "is_overdue": null,
+            "fee_amount": 60.0,
+            "handler_id": "GW0046"
+          },
+          {
+            "case_id": "BJ202510001972",
+            "item_code": "SX0004",
+            "dept_code": "BM01",
+            "region_code": "QC03",
+            "apply_channel": "窗口",
+            "applicant_type": "法人",
+            "accept_time": "2025-10-19T10:37:02",
+            "finish_time": null,
+            "case_status": "办理中",
+            "actual_days": null,
+            "promise_days": 0,
+            "is_overdue": null,
+            "fee_amount": 0.0,
+            "handler_id": "GW0110"
+          },
+          {
+            "case_id": "BJ202601000543",
+            "item_code": "SX0004",
+            "dept_code": "BM01",
+            "region_code": "QC03",
+            "apply_channel": "窗口",
+            "applicant_type": "自然人",
+            "accept_time": "2026-01-06T15:38:52",
+            "finish_time": null,
+            "case_status": "办理中",
+            "actual_days": null,
+            "promise_days": -2,
+            "is_overdue": null,
+            "fee_amount": 0.0,
+            "handler_id": "GW0110"
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F13",
+      "rule_type": "value_range",
+      "table": "cases",
+      "column": "finish_time",
+      "key_columns": null,
+      "severity": "high",
+      "description": "cases 时间逻辑异常 6 行：finish_time 早于 accept_time 1~5 天（actual_days 置 0、is_overdue 置「否」）。",
+      "expected_rule_id": "hr_range_cases_time_order",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的越界/违规行数，实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "conditions": {
+          "gte_column": "accept_time"
+        },
+        "total_rows": 80002,
+        "violating_rows": 6,
+        "violating_rate": 7.5e-05,
+        "threshold": 0,
+        "column_min": "2024-12-02T08:40:48",
+        "column_max": "2026-12-29T17:13:28",
+        "sample_rows": [
+          {
+            "case_id": "BJ202503000877",
+            "item_code": "SX0037",
+            "dept_code": "BM04",
+            "region_code": null,
+            "apply_channel": "自助终端",
+            "applicant_type": "法人",
+            "accept_time": "2025-03-09T13:30:53",
+            "finish_time": "2025-03-07T11:30:53",
+            "case_status": "已办结",
+            "actual_days": 0,
+            "promise_days": 3,
+            "is_overdue": "否",
+            "fee_amount": 30.0,
+            "handler_id": "GW0098"
+          },
+          {
+            "case_id": "BJ202507001203",
+            "item_code": "SX0001",
+            "dept_code": "BM01",
+            "region_code": "QC01",
+            "apply_channel": "APP",
+            "applicant_type": "自然人",
+            "accept_time": "2025-07-11T14:19:57",
+            "finish_time": "2025-07-08T13:19:57",
+            "case_status": "已办结",
+            "actual_days": 0,
+            "promise_days": 1,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0078"
+          },
+          {
+            "case_id": "BJ202512000009",
+            "item_code": "SX0001",
+            "dept_code": "BM01",
+            "region_code": "QC01",
+            "apply_channel": "网上大厅",
+            "applicant_type": "法人",
+            "accept_time": "2025-12-01T08:57:54",
+            "finish_time": "2025-11-27T05:57:54",
+            "case_status": "已办结",
+            "actual_days": 0,
+            "promise_days": 1,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0081"
+          },
+          {
+            "case_id": "BJ202602001037",
+            "item_code": "SX0055",
+            "dept_code": "BM07",
+            "region_code": "QC05",
+            "apply_channel": "自助终端",
+            "applicant_type": "自然人",
+            "accept_time": "2026-02-13T08:09:53",
+            "finish_time": "2026-02-08T05:09:53",
+            "case_status": "已办结",
+            "actual_days": 0,
+            "promise_days": 10,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0087"
+          },
+          {
+            "case_id": "BJ202603003258",
+            "item_code": "SX0072",
+            "dept_code": "BM10",
+            "region_code": "QC06",
+            "apply_channel": "网上大厅",
+            "applicant_type": "自然人",
+            "accept_time": "2026-03-30T09:58:46",
+            "finish_time": "2026-03-28T04:58:46",
+            "case_status": "已办结",
+            "actual_days": 0,
+            "promise_days": 5,
+            "is_overdue": "否",
+            "fee_amount": 0.0,
+            "handler_id": "GW0097"
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F14",
+      "rule_type": "freshness",
+      "table": "case_evals",
+      "column": "eval_time",
+      "key_columns": null,
+      "severity": "high",
+      "description": "case_evals 表停更：最新 eval_time 停在 as-of 前 45 天（2026-11-15 16:00:00），超过默认阈值 7 天。",
+      "expected_rule_id": "hr_fresh_case_evals_eval_time",
+      "default_threshold": 7,
+      "threshold_semantics": "允许的最大停滞天数，stale_days = 基准日期 - max(时间列) 的天数 > threshold 触发，默认 7",
+      "expected_evidence": {
+        "column": "case_evals.eval_time",
+        "max_time": "2026-11-15T16:00:00",
+        "reference_date": "2026-12-30",
+        "stale_days": 45,
+        "threshold_days": 7
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F15",
+      "rule_type": "row_volume",
+      "table": "cases",
+      "column": "accept_time",
+      "key_columns": null,
+      "severity": "high",
+      "description": "行数波动：cases 在 2026-09（as-of 前第 3 个自然月）受理量较前 3 个完整月均值骤降约 55%（降为基线的 45%），超过默认阈值 40%。",
+      "expected_rule_id": "hr_volume_cases_accept_time",
+      "default_threshold": 0.4,
+      "threshold_semantics": "允许的最大月度相对偏差（0~1），|当月行数-基线|/基线 > threshold 触发，默认 0.40",
+      "expected_evidence": {
+        "time_column": "cases.accept_time",
+        "granularity": "month",
+        "baseline_months": 3,
+        "threshold": 0.4,
+        "latest_month_excluded": "2026-12",
+        "months": [
+          {
+            "month": "2024-12",
+            "count": 3264,
+            "baseline": null,
+            "deviation": null,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-01",
+            "count": 2803,
+            "baseline": 3264.0,
+            "deviation": -0.141238,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-02",
+            "count": 2313,
+            "baseline": 3033.5,
+            "deviation": -0.237514,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-03",
+            "count": 3313,
+            "baseline": 2793.33,
+            "deviation": 0.186038,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-04",
+            "count": 3128,
+            "baseline": 2809.67,
+            "deviation": 0.113299,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-05",
+            "count": 3379,
+            "baseline": 2918.0,
+            "deviation": 0.157985,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-06",
+            "count": 3349,
+            "baseline": 3273.33,
+            "deviation": 0.023116,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-07",
+            "count": 3379,
+            "baseline": 3285.33,
+            "deviation": 0.028511,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-08",
+            "count": 3329,
+            "baseline": 3369.0,
+            "deviation": -0.011873,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-09",
+            "count": 3333,
+            "baseline": 3352.33,
+            "deviation": -0.005767,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-10",
+            "count": 3394,
+            "baseline": 3347.0,
+            "deviation": 0.014042,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-11",
+            "count": 3171,
+            "baseline": 3352.0,
+            "deviation": -0.053998,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2025-12",
+            "count": 3460,
+            "baseline": 3299.33,
+            "deviation": 0.048697,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2026-01",
+            "count": 2970,
+            "baseline": 3341.67,
+            "deviation": -0.111222,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2026-02",
+            "count": 2450,
+            "baseline": 3200.33,
+            "deviation": -0.234455,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2026-03",
+            "count": 3509,
+            "baseline": 2960.0,
+            "deviation": 0.185473,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2026-04",
+            "count": 3313,
+            "baseline": 2976.33,
+            "deviation": 0.113115,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2026-05",
+            "count": 3576,
+            "baseline": 3090.67,
+            "deviation": 0.157032,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2026-06",
+            "count": 3544,
+            "baseline": 3466.0,
+            "deviation": 0.022504,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2026-07",
+            "count": 3575,
+            "baseline": 3477.67,
+            "deviation": 0.027988,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2026-08",
+            "count": 3521,
+            "baseline": 3565.0,
+            "deviation": -0.012342,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2026-09",
+            "count": 1558,
+            "baseline": 3546.67,
+            "deviation": -0.560714,
+            "anomaly": true,
+            "excluded": false
+          },
+          {
+            "month": "2026-10",
+            "count": 3588,
+            "baseline": 2884.67,
+            "deviation": 0.243818,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2026-11",
+            "count": 3355,
+            "baseline": 2889.0,
+            "deviation": 0.161301,
+            "anomaly": false,
+            "excluded": false
+          },
+          {
+            "month": "2026-12",
+            "count": 3428,
+            "baseline": null,
+            "deviation": null,
+            "anomaly": false,
+            "excluded": true
+          }
+        ],
+        "anomalies": [
+          {
+            "month": "2026-09",
+            "count": 1558,
+            "baseline": 3546.67,
+            "deviation": -0.560714
+          }
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F16",
+      "rule_type": "cross_table_consistency",
+      "table": "case_steps",
+      "column": "case_id",
+      "key_columns": null,
+      "severity": "high",
+      "description": "case_steps 外键孤儿行 25 行：case_id 为 ORPHAN-STEP-0001..0025，不在 cases 表中。",
+      "expected_rule_id": "hr_cross_case_steps_orphan",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的孤儿行数或汇总差值绝对值的最大值，实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "mode": "orphan",
+        "child_table": "case_steps",
+        "child_column": "case_id",
+        "parent_table": "cases",
+        "parent_column": "case_id",
+        "total_rows": 161561,
+        "orphan_rows": 25,
+        "orphan_rate": 0.000155,
+        "threshold": 0,
+        "sample_values": [
+          "ORPHAN-STEP-0001",
+          "ORPHAN-STEP-0002",
+          "ORPHAN-STEP-0003",
+          "ORPHAN-STEP-0004",
+          "ORPHAN-STEP-0005",
+          "ORPHAN-STEP-0006",
+          "ORPHAN-STEP-0007",
+          "ORPHAN-STEP-0008",
+          "ORPHAN-STEP-0009",
+          "ORPHAN-STEP-0010"
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F17",
+      "rule_type": "cross_table_consistency",
+      "table": "case_evals",
+      "column": "case_id",
+      "key_columns": null,
+      "severity": "medium",
+      "description": "case_evals 外键孤儿行 18 行：case_id 为 ORPHAN-EVAL-0001..0018，不在 cases 表中。",
+      "expected_rule_id": "hr_cross_case_evals_orphan",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的孤儿行数或汇总差值绝对值的最大值，实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "mode": "orphan",
+        "child_table": "case_evals",
+        "child_column": "case_id",
+        "parent_table": "cases",
+        "parent_column": "case_id",
+        "total_rows": 30018,
+        "orphan_rows": 18,
+        "orphan_rate": 0.0006,
+        "threshold": 0,
+        "sample_values": [
+          "ORPHAN-EVAL-0001",
+          "ORPHAN-EVAL-0002",
+          "ORPHAN-EVAL-0003",
+          "ORPHAN-EVAL-0004",
+          "ORPHAN-EVAL-0005",
+          "ORPHAN-EVAL-0006",
+          "ORPHAN-EVAL-0007",
+          "ORPHAN-EVAL-0008",
+          "ORPHAN-EVAL-0009",
+          "ORPHAN-EVAL-0010"
+        ]
+      },
+      "triggered_by_default_rules": true
+    },
+    {
+      "id": "F18",
+      "rule_type": "cross_table_consistency",
+      "table": "cases",
+      "column": "case_status",
+      "key_columns": null,
+      "severity": "high",
+      "description": "主子表汇总不一致：2026-09 有 10 条已办结办件在 case_steps 中缺失「办结」环节，导致该月已办结件数与含办结环节办件数相差 10。",
+      "expected_rule_id": "hr_cross_cases_steps_completed",
+      "default_threshold": 0,
+      "threshold_semantics": "允许的孤儿行数或汇总差值绝对值的最大值，实际 > threshold 触发，默认 0",
+      "expected_evidence": {
+        "mode": "summary",
+        "parent_table": "cases",
+        "child_table": "case_steps",
+        "parent_filter": "case_status = '已办结'",
+        "child_filter": "step_name = '办结'",
+        "join_key": "case_id",
+        "time_column": "accept_time",
+        "granularity": "month",
+        "threshold": 0,
+        "mismatched_periods": [
+          {
+            "period": "2026-09",
+            "left_count": 1377,
+            "right_count": 1367,
+            "diff": 10,
+            "sample_keys": [
+              "BJ202609000417",
+              "BJ202609000452",
+              "BJ202609000461",
+              "BJ202609000479",
+              "BJ202609000517",
+              "BJ202609000653",
+              "BJ202609000724",
+              "BJ202609001051",
+              "BJ202609001254",
+              "BJ202609001394"
+            ]
+          }
+        ],
+        "total_abs_diff": 10
+      },
+      "triggered_by_default_rules": true
+    }
+  ]
+}

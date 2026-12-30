@@ -1,0 +1,37 @@
+# ---------- Python ----------
+.venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+
+# ---------- Node / 前端 ----------
+node_modules/
+frontend/dist/
+frontend/node_modules/
+*.tsbuildinfo
+
+# ---------- 应用生成物 / 本地数据（不入库；data/*.json 与 data/demo_dictionary.md 需入库） ----------
+data/demo.duckdb
+data/*.duckdb
+data/*.duckdb.wal
+data/*.duckdb.tmp
+data/app.db
+data/*.sqlite
+data/*.sqlite-journal
+data/uploads/
+data/reports/
+data/exports/
+data/csv/
+data/backups/
+
+# ---------- 环境与日志 ----------
+.env
+*.log
+
+# 运行时 PID / 日志
+data/app.pid
+.run/
